@@ -17,7 +17,8 @@ public sealed record ProjectDto(Guid Id, string Name, DateTimeOffset CreatedAt, 
 /// <param name="UploadRetentionHours">Uploaded projects are deleted after this many hours; null = kept.</param>
 /// <param name="WritesPerHour">Uploads/projects/diffs allowed per client per hour; null = unlimited.</param>
 /// <param name="MaxUploadMb">Largest accepted IFC file.</param>
-public sealed record ApiInfoDto(bool Demo, int? UploadRetentionHours, int? WritesPerHour, int MaxUploadMb);
+/// <param name="Commit">Git commit of the running build, when the host provides it.</param>
+public sealed record ApiInfoDto(bool Demo, int? UploadRetentionHours, int? WritesPerHour, int MaxUploadMb, string? Commit = null);
 
 public sealed record VersionDto(
     Guid Id,

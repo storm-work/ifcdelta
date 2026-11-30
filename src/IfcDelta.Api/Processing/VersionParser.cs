@@ -26,8 +26,9 @@ public sealed class VersionParser(AppDbContext db, IFileStore files, IProgressNo
             await SetStatusAsync(versionId, VersionStatus.Parsing, error: null, ct);
             await Report(VersionStatus.Parsing, 0, "Reading IFC file");
 
-            var path = files.GetLocalPath(version.StorageKey);
-            var snapshots = await Task.Run(() => IfcModelReader.Read(path), ct);
+            await using var file = await files.GetLocalFileAsync(version.StorageKey, ct)
+                ?? throw new FileNotFoundException("The uploaded file is missing from storage.");
+            var snapshots = await Task.Run(() => IfcModelReader.Read(file.Path), ct);
             await Report(VersionStatus.Parsing, 50, $"Saving {snapshots.Count} elements");
 
             // Idempotent: a retry after a crash starts from a clean slate.

@@ -48,6 +48,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Default", TestDatabase.IsConfigured ? TestDatabase.ForDatabase(_database) : "");
         builder.UseSetting("Storage:Root", _storage);
 
+        // Files in PostgreSQL, as on the public demo (Render has no persistent disk).
+        builder.UseSetting("Storage:Provider", "Database");
+
         // The demo seeder loads samples/ into the (empty) test database at start-up; DemoSeederTests checks it.
         builder.UseSetting("Demo:SeedSamples", "true");
         builder.UseSetting("Demo:SamplesPath", Path.Combine(AppContext.BaseDirectory, "Samples"));

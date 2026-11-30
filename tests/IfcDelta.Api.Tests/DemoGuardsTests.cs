@@ -57,9 +57,8 @@ public sealed class DemoGuardsTests(ApiFactory factory)
         var v2 = await ApiFactory.UploadReadyAsync(client, project.Id, "minimal-v2.ifc", "v2");
         (await client.PostAsJsonAsync($"/api/projects/{project.Id}/diffs", new CreateDiffRequest(v1.Id, v2.Id))).EnsureSuccessStatusCode();
 
-        var files = factory.Services.GetRequiredService<IFileStore>();
-        var folder = files.GetLocalPath(project.Id.ToString());
-        Assert.True(Directory.Exists(folder));
+        var key = $"{project.Id}/{v1.Id}.ifc";
+        Assert.True(await FileExistsAsync(key));
 
         var sampleId = Guid.NewGuid();
         using (var scope = factory.Services.CreateScope())
@@ -79,8 +78,42 @@ public sealed class DemoGuardsTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/projects/{project.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/versions/{v1.Id}")).StatusCode);
-        Assert.False(Directory.Exists(folder));
+        Assert.False(await FileExistsAsync(key));
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/projects/{sampleId}")).StatusCode);
+    }
+
+    private async Task<bool> FileExistsAsync(string key)
+    {
+        using var scope = factory.Services.CreateScope();
+        await using var stream = await scope.ServiceProvider.GetRequiredService<IFileStore>().OpenReadAsync(key, CancellationToken.None);
+        return stream is not null;
+    }
+
+    [DbFact]
+    public async Task Database_file_store_round_trips_and_deletes_by_folder()
+    {
+        using var scope = factory.Services.CreateScope();
+        var store = scope.ServiceProvider.GetRequiredService<IFileStore>();
+        Assert.IsType<DbFileStore>(store);
+        var folder = Guid.NewGuid().ToString();
+        byte[] content = [1, 2, 3, 4];
+
+        await store.SaveAsync($"{folder}/a.ifc", new MemoryStream(content), CancellationToken.None);
+        await store.SaveAsync($"{folder}/a.ifc", new MemoryStream([9, 9]), CancellationToken.None); // overwrite
+        await store.SaveAsync($"{folder}x/b.ifc", new MemoryStream(content), CancellationToken.None); // similar prefix
+
+        await using (var local = await store.GetLocalFileAsync($"{folder}/a.ifc", CancellationToken.None))
+        {
+            Assert.Equal([9, 9], await File.ReadAllBytesAsync(local!.Path));
+            var path = local.Path;
+            await local.DisposeAsync();
+            Assert.False(File.Exists(path)); // temporary copy removed
+        }
+
+        await store.DeleteFolderAsync(folder, CancellationToken.None);
+        Assert.Null(await store.OpenReadAsync($"{folder}/a.ifc", CancellationToken.None));
+        Assert.NotNull(await store.OpenReadAsync($"{folder}x/b.ifc", CancellationToken.None)); // other folder untouched
+        Assert.Null(await store.GetLocalFileAsync("missing/none.ifc", CancellationToken.None));
     }
 
     [Theory]

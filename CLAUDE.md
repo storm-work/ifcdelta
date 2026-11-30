@@ -25,7 +25,7 @@ A "git diff" for building models: upload two IFC versions and see added/removed/
 | "Moved" detection | Absolute placement origin, 1 mm tolerance | ADR 0002 |
 | Frontend | React + TS + Vite, That Open / web-ifc | Geometry computed in the browser |
 | Database | Neon project `ifcdelta`: `production` = demo, `dev` = development | Free, auto-wakes |
-| Hosting | Cloudflare Pages (web) + Azure App Service F1 (API) | Free tiers |
+| Hosting | Cloudflare Pages (web) + Render free Docker web service (API, `render.yaml`) | Free tiers. Azure was the plan, but Alex's account is not eligible for the Azure free offer (30 Nov 2026) |
 | CI | GitHub Actions `ci-dotnet.yml`; Docker built in CI only (from M2) | No local Docker |
 | Tests | xUnit; CLI test runs need `C:\Program Files\dotnet` on PATH | |
 
@@ -49,9 +49,10 @@ New project, not a re-implementation of client or employer work. No client/emplo
 - **Session 2, web UI:** `web/` built (Vite 8, React 19, TS 7, TanStack Query, React Router 7, SignalR client 10.x, Vitest, oxlint): projects, upload with progress, live version/diff status via SignalR, compare, diff page (cards, per-class bars, URL filters, paged table, before/after panel, export). 8 web tests; lint, `tsc -b`, build pass. `ci-web.yml` added. Checked through the dev proxy (API + SignalR negotiate); visual check by Alex pending.
 - **Session 2, 3D viewer:** `web/src/viewer/` on web-ifc 0.0.81 + three 0.187 (ADR 0003, not That Open Components): v2 coloured by change type, removed v1 elements as red ghost, shared origin for alignment, row → zoom, click → select, unchanged toggle, theme-aware colours, lazy-loaded. New API endpoint `GET /api/diffs/{id}/changes`. Verified web-ifc meshes in Node for all 4 sample files (every changed element has geometry, incl. the scripted wall). 96 tests pass; lint/typecheck/build clean. **Visual check in a browser by Alex pending** → then tick M2.
 - **Session 2, M3 part 1:** `Dockerfile` (API), `web/Dockerfile` + `web/nginx.conf`, `compose.yml` (db + api + web, seeding on), `.dockerignore`s, `docker.yml` (build + full-stack smoke test through nginx). `DemoSeeder` (`Demo:SeedSamples`) loads the sample pairs into an empty DB and compares them; test added (87 .NET tests; an earlier note said 98, which was a miscount). Docker never run locally; first `docker.yml` run (commit 40b342d) **green**: stack built in 38 s, all smoke checks passed through nginx. All 3 workflows green. README now has a Mermaid architecture diagram and Docker quick start.
-- **Next (M3 part 2, needs Alex, he will record later):** record the README GIF (15–20 s) and a 2-minute demo video (shot list given in chat 30 Nov 2026) → add to README → then the CV/LinkedIn sync (CV row). After that: M5 public demo (Azure App Service F1 + Cloudflare Pages + Neon `production`, seeding on), M4 AI chat.
+- **Next (M3 part 2, needs Alex, he will record later):** record the README GIF (15–20 s) and a 2-minute demo video (shot list given in chat 30 Nov 2026) → add to README → then the CV/LinkedIn sync (CV row). After that: M4 AI chat.
 - **Session 2, M5 prep:** public-demo guards: `Demo:WritesPerHour` (rate limiter, per IP), `Demo:DeleteUploadsAfterHours` (`DemoCleanup`, keeps `is_sample` projects; migration `AddProjectIsSample`), `GET /api/info` → UI demo notice, cold-start hint, sample badge. Samples now ship in `dotnet publish` output. `deploy-api.yml` (workflow_run after CI (.NET), publish-profile deploy, smoke test; self-skips until configured). Step-by-step `docs/DEPLOY.md`. 93 .NET + 11 web tests pass.
-- **Next (M5, Alex does the clicks):** Neon `production` string → Azure Web App F1 + app settings → GitHub secret/variables → run deploy → Cloudflare Pages → set `CORS_ORIGINS` → put the live link in README, LinkedIn, CVs.
+- **Session 2, switch to Render:** Azure free offer not available to Alex → API hosted on **Render** (free Docker web service, Frankfurt) via `render.yaml`. Render's disk is ephemeral → new `DbFileStore` (`Storage:Provider=Database`, table `stored_files`, migration `AddStoredFiles`); integration tests now run with the Database store. `deploy-api.yml` rewritten: after CI (.NET) passes, waits for Docker on the same SHA, calls the Render deploy hook `?ref=<sha>`, waits for `/api/info.commit` (`RENDER_GIT_COMMIT`) = SHA, smoke-tests. `docs/DEPLOY.md` rewritten. 95 .NET + 11 web tests pass.
+- **Next (M5, Alex does the clicks, follow `docs/DEPLOY.md`):** Neon `production` string → choose Pages name → Render Blueprint (enter `ConnectionStrings__Default`, `CORS_ORIGINS`) → GitHub secret `RENDER_DEPLOY_HOOK_URL` + variable `API_URL` → Cloudflare Pages → put the live link in README, LinkedIn, CVs.
 - **Open questions for Alex:** none.
 
 ## Neon set-up (done 30 Nov 2026)
@@ -63,11 +64,11 @@ Agreed 30 Nov 2026: **no local Postgres**. Each app gets one Neon project (free 
 |---|---|
 | Project | `ifcdelta` |
 | Postgres version | 18 (matches `pgvector/pgvector:pg18` in CI and compose) |
-| Region | an EU region (e.g. Frankfurt), close to Madeira and to the Azure West Europe API |
+| Region | an EU region (e.g. Frankfurt), close to Madeira and to the Render Frankfurt API |
 | Branches | `production` (Neon's default) = live demo, used from M5 · `dev` = development, used from M2 |
 | Database | `ifcdelta` (or Neon's default `neondb`) |
 | Local config | Copy the `dev` branch connection string into `IfcDelta/.env` as `ConnectionStrings__Default` (Npgsql format, `SSL Mode=Require`). `.env` is git-ignored. **Never paste the password into chat or commit it.** |
 | Pooled vs direct | Use the **direct** (non-pooled) string for EF Core migrations; the pooled one is fine for the app |
-| Production string | Set later as an Azure App Service setting (M5), never in the repo |
+| Production string | Entered in the Render dashboard (`ConnectionStrings__Default`, M5), never in the repo |
 
 How M2 uses it: the API reads `ConnectionStrings__Default` from `.env` locally (load via `DotNetEnv` or user-secrets; decide in M2). EF Core migrations run against `dev`. CI integration tests use the Postgres service container, not Neon.

@@ -70,7 +70,7 @@ export function ProjectsPage() {
         <ErrorBox error={projects.error} />
         {projects.isPending && (
           <p className="muted">
-            {slow ? 'Waking up the API: the free hosting tier sleeps when idle, so the first request can take up to 30 s…' : 'Loading…'}
+            {slow ? 'Waking up the API: the free hosting tier sleeps when idle, so the first request can take up to a minute…' : 'Loading…'}
           </p>
         )}
         {projects.data?.length === 0 && <p className="muted">No projects yet. Create one above.</p>}

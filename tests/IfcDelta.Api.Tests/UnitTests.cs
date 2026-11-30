@@ -132,4 +132,33 @@ public sealed class UnitTests
         Assert.Throws<ArgumentException>(() => store.GetLocalPath("../outside.ifc"));
         Assert.EndsWith("p1" + Path.DirectorySeparatorChar + "v1.ifc", store.GetLocalPath("p1/v1.ifc"), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task Local_file_store_saves_reads_and_deletes_folders()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"ifcdelta-store-{Guid.NewGuid():N}");
+        var store = new LocalFileStore(root);
+        try
+        {
+            await store.SaveAsync("p1/v1.ifc", new MemoryStream([1, 2, 3]), CancellationToken.None);
+
+            await using (var stream = await store.OpenReadAsync("p1/v1.ifc", CancellationToken.None))
+            {
+                Assert.Equal(3, stream!.Length);
+            }
+
+            await using (var local = await store.GetLocalFileAsync("p1/v1.ifc", CancellationToken.None))
+            {
+                Assert.True(File.Exists(local!.Path));
+            }
+
+            Assert.True(File.Exists(store.GetLocalPath("p1/v1.ifc"))); // not a temporary copy: kept
+            await store.DeleteFolderAsync("p1", CancellationToken.None);
+            Assert.Null(await store.OpenReadAsync("p1/v1.ifc", CancellationToken.None));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
 }

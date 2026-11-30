@@ -72,10 +72,11 @@ Data flow: `IFC file → IfcModelReader.Read → ElementSnapshot[] → ModelDiff
 
 | Piece | Detail |
 |---|---|
-| Hosting | API: Azure App Service F1 (Linux, code deploy). Web: Cloudflare Pages (`VITE_API_URL`). DB: Neon `production` branch. Step by step: `docs/DEPLOY.md` |
-| Deploy | `deploy-api.yml` runs on `workflow_run` after `CI (.NET)` succeeds on `main`, deploys that exact SHA, then smoke-tests `/health`, `/api/info`, seeded projects. Skips itself until the Azure secret/variables exist |
-| Abuse limits | `Demo:WritesPerHour` (ASP.NET Core rate limiter, fixed window per client IP, right-most `X-Forwarded-For`), `Demo:DeleteUploadsAfterHours` (`DemoCleanup`, hourly; samples are flagged `is_sample` and kept), smaller `Uploads:MaxBytes` |
-| UI | `GET /api/info` drives a demo notice; a cold-start hint appears if the first request takes over 3 s |
+| Hosting | API: Render free web service built from the `Dockerfile` (`render.yaml` Blueprint, Frankfurt). Web: Cloudflare Pages (`VITE_API_URL`). DB: Neon `production` branch. Step by step: `docs/DEPLOY.md` |
+| File storage | `Storage:Provider` = `Disk` (local, Docker volume) or `Database` (`DbFileStore`, bytea rows in `stored_files`). The demo uses Database because Render's free disk is wiped on every restart. The parser gets a temporary local copy |
+| Deploy | `deploy-api.yml` runs after **CI (.NET)** succeeds on `main`, waits for **Docker** on the same SHA, calls the Render deploy hook with `?ref=<sha>`, waits until `/api/info.commit` (from `RENDER_GIT_COMMIT`) equals that SHA, then smoke-tests. Skips itself until the hook secret and `API_URL` exist |
+| Abuse limits | `Demo:WritesPerHour` (ASP.NET Core rate limiter, fixed window per client IP, right-most `X-Forwarded-For`), `Demo:DeleteUploadsAfterHours` (`DemoCleanup`, hourly; samples are flagged `is_sample` and kept), `Uploads:MaxBytes` 20 MB on the 512 MB instance |
+| UI | `GET /api/info` drives a demo notice; a wake-up hint appears if the first request takes over 3 s |
 
 ## Departures from the original design
 
@@ -87,7 +88,7 @@ Data flow: `IFC file → IfcModelReader.Read → ElementSnapshot[] → ModelDiff
 | `Element.BBoxMin/BBoxMax` | `elements.x/y/z` (placement origin) | Same reason as ADR 0002 |
 | Unique index `(VersionId, GlobalId)` | Non-unique | Bad files can repeat a GlobalId; the engine warns and the first occurrence wins |
 | That Open Components viewer | web-ifc + three.js directly | Smaller and stable API; ADR 0003 |
-| Demo on Azure Container Apps / Fly.io | Cloudflare Pages + Azure App Service F1 + Neon | Free tiers (see `PORTFOLIO_PLAN.md` §3) |
+| Demo on Azure Container Apps / Fly.io | Cloudflare Pages + Render (Docker) + Neon | Free tiers; the Azure account was not eligible for the free offer (30 Nov 2026) |
 
 ## Known limitations (M1)
 - Shape-only edits that keep the placement (e.g. a wall made longer in place) show up only if a quantity or property changes as well (e.g. `Qto_WallBaseQuantities.Length`). The 3D viewer (M2) makes these visible.

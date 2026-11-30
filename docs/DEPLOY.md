@@ -1,55 +1,51 @@
 # Deploying the public demo
 
-The demo runs on free tiers: the **API** on Azure App Service (F1, Linux), the **web UI** on Cloudflare Pages,
-and the **database** on Neon (PostgreSQL). Everything else is in the repo:
+The demo runs on free tiers: the **API** as a Docker web service on **Render**, the **web UI** on **Cloudflare Pages**,
+and the **database** on **Neon** (PostgreSQL). Everything else is in the repo:
 
 | Piece | How it gets there |
 |---|---|
-| API | [`deploy-api.yml`](../.github/workflows/deploy-api.yml): after `CI (.NET)` passes on `main`, publish and deploy that exact commit, then smoke-test it |
+| API service definition | [`render.yaml`](../render.yaml) (Render Blueprint): Docker, free plan, Frankfurt, health check, settings |
+| API deploys | [`deploy-api.yml`](../.github/workflows/deploy-api.yml): once **CI (.NET)** and **Docker** both pass on `main`, call Render's deploy hook for that exact commit, wait until `/api/info` reports it live, smoke-test |
 | Web | Cloudflare Pages builds `web/` from the repo on every push |
 | Database schema | EF Core migrations run when the API starts |
+| Uploaded files | Stored in PostgreSQL (`Storage__Provider=Database`), because Render's free disk is wiped on every restart |
 | Demo content | `Demo__SeedSamples=true`: on an empty database the API loads the [sample pairs](../samples/SOURCES.md) and compares them |
 
 ## 1. Database (Neon)
 Use a separate branch for the demo (e.g. `production`) and copy its **direct** connection string
 (*Connect* → connection pooling off). The `postgresql://user:password@host/db?sslmode=require` form is accepted as is.
 
-## 2. API (Azure App Service)
-1. **Create a Web App**: Publish *Code*, Runtime *.NET 10 (LTS)*, OS *Linux*, a region near your database
-   (e.g. West Europe for Neon Frankfurt), pricing plan **Free F1**.
-2. **Settings → Environment variables → App settings**:
+## 2. Web address first (Cloudflare Pages project name)
+Decide the Pages project name now (e.g. `ifcdelta` → `https://ifcdelta.pages.dev`); the API needs it for CORS.
+If the name is taken, Cloudflare adds a suffix: use the address it shows you in step 5.
 
-   | Name | Value | Why |
-   |---|---|---|
-   | `ConnectionStrings__Default` | the Neon connection string | database |
-   | `Demo__SeedSamples` | `true` | load the sample projects on first start |
-   | `Demo__WritesPerHour` | `20` | per-IP limit on uploads, projects and comparisons |
-   | `Demo__DeleteUploadsAfterHours` | `24` | visitors' projects are removed after a day (samples stay) |
-   | `Uploads__MaxBytes` | `20971520` | 20 MB: keeps parsing inside the F1 CPU quota |
-   | `Storage__Root` | `/home/data/uploads` | `/home` is the persistent disk on Linux App Service |
-   | `CORS_ORIGINS` | `https://<your-pages-project>.pages.dev` | the web UI's address (step 4) |
+## 3. API (Render)
+1. *Dashboard → New → Blueprint* → connect GitHub and pick this repository. Render reads `render.yaml`.
+2. It asks for the two `sync: false` values:
+   - `ConnectionStrings__Default` = the Neon string from step 1
+   - `CORS_ORIGINS` = the web address from step 2 (no trailing slash)
+3. *Apply*. The first build and deploy start immediately (about 5–10 minutes on the free plan).
+4. Open the service → *Settings*:
+   - copy the service URL (`https://ifcdelta-api….onrender.com`)
+   - under *Deploy Hook*, copy the hook URL (it is a secret: anyone with it can trigger deploys)
 
-3. **Settings → Configuration → General settings**: *Web sockets* **On** (SignalR), *HTTPS Only* **On**,
-   *SCM Basic Auth Publishing Credentials* **On** (needed for the publish profile).
-4. **Overview → Download publish profile**.
-
-## 3. GitHub
+## 4. GitHub
 Repo → *Settings → Secrets and variables → Actions*:
 
 | Kind | Name | Value |
 |---|---|---|
-| Secret | `AZURE_WEBAPP_PUBLISH_PROFILE` | the whole content of the publish profile file |
-| Variable | `AZURE_WEBAPP_NAME` | the Web App name |
-| Variable | `API_URL` | the app's URL from *Overview → Default domain*, with `https://`, no trailing slash |
+| Secret | `RENDER_DEPLOY_HOOK_URL` | the deploy hook URL |
+| Variable | `API_URL` | the service URL, with `https://`, no trailing slash |
 
-Then *Actions → Deploy API (Azure) → Run workflow*. The last step waits for the cold start and checks `/health`,
-`/api/info` and the seeded projects.
+From now on every green push to `main` is deployed. To deploy right away: *Actions → Deploy API (Render) → Run workflow*.
 
-## 4. Web UI (Cloudflare Pages)
+## 5. Web UI (Cloudflare Pages)
 *Workers & Pages → Create → Pages → Connect to Git* → this repository, then:
 
 | Setting | Value |
 |---|---|
+| Project name | the name from step 2 |
 | Framework preset | None |
 | Root directory | `web` |
 | Build command | `npm run build` |
@@ -57,11 +53,13 @@ Then *Actions → Deploy API (Azure) → Run workflow*. The last step waits for 
 | Environment variables | `VITE_API_URL` = the `API_URL` above · `NODE_VERSION` = `22` |
 | Build watch paths (optional) | include `web/*` |
 
-`web/public/_redirects` makes deep links such as `/diffs/<id>` work. After the first deploy, put the
-`*.pages.dev` address into the API's `CORS_ORIGINS` (step 2) if you did not know it before.
+`web/public/_redirects` makes deep links such as `/diffs/<id>` work. If the final `*.pages.dev` address differs
+from step 2, update `CORS_ORIGINS` in the Render dashboard (*Environment*).
 
 ## Free-tier behaviour
-- F1 has no *Always On*: after ~20 idle minutes the API sleeps and the next request takes up to ~30 s.
-  The UI says so while it waits. Unfinished background jobs are re-queued when the app starts again.
-- F1 allows about 60 CPU minutes per day; parsing a 1–2 MB model takes a second or two.
+- Render spins a free service down after 15 minutes without traffic; the next request takes up to about a minute
+  (the UI says so while it waits). An open SignalR connection counts as traffic. Unfinished background jobs are
+  re-queued when the service starts again.
+- Free instances have 512 MB RAM and 0.1 CPU, so uploads are capped at 20 MB; parsing the 1.3 MB sample takes a few seconds.
+- Visitors' projects are deleted after 24 hours and each client can make 20 uploads, projects or comparisons per hour.
 - Neon scales to zero when idle and wakes in about a second.

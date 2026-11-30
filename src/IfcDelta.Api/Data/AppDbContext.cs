@@ -19,6 +19,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<DiffItem> DiffItems => Set<DiffItem>();
 
+    public DbSet<StoredFile> StoredFiles => Set<StoredFile>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         // Enums as readable text: the AI tools (M4) and ad-hoc SQL read these columns.
@@ -53,6 +55,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
             // Bad files can repeat a GlobalId (the engine warns, first one wins), so not unique.
             e.HasIndex(x => new { x.VersionId, x.GlobalId });
+        });
+
+        modelBuilder.Entity<StoredFile>(e =>
+        {
+            e.ToTable("stored_files");
+            e.HasKey(f => f.Key);
+            e.Property(f => f.Key).HasMaxLength(300);
         });
 
         modelBuilder.Entity<DiffRun>(e =>

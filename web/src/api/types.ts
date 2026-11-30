@@ -19,6 +19,7 @@ export interface ApiInfo {
   uploadRetentionHours: number | null
   writesPerHour: number | null
   maxUploadMb: number
+  commit: string | null
 }
 
 export interface Version {

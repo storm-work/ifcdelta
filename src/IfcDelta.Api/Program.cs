@@ -34,10 +34,12 @@ services.AddDbContext<AppDbContext>((sp, options) =>
 // ---------- Uploads and storage ----------
 services.Configure<UploadOptions>(builder.Configuration.GetSection(UploadOptions.Section));
 services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.Section));
-services.AddSingleton<IFileStore>(sp =>
+services.AddScoped<IFileStore>(sp =>
 {
-    var root = sp.GetRequiredService<IOptions<StorageOptions>>().Value.Root;
-    return new LocalFileStore(Path.Combine(sp.GetRequiredService<IWebHostEnvironment>().ContentRootPath, root));
+    var storage = sp.GetRequiredService<IOptions<StorageOptions>>().Value;
+    return storage.Provider.Equals("Database", StringComparison.OrdinalIgnoreCase)
+        ? new DbFileStore(sp.GetRequiredService<AppDbContext>(), sp.GetRequiredService<TimeProvider>())
+        : new LocalFileStore(Path.Combine(sp.GetRequiredService<IWebHostEnvironment>().ContentRootPath, storage.Root));
 });
 services.AddOptions<FormOptions>().Configure<IOptions<UploadOptions>>((form, uploads) =>
     form.MultipartBodyLengthLimit = uploads.Value.MaxBytes + (1024 * 1024));

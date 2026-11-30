@@ -57,7 +57,9 @@ public static class ApiEndpoints
             d.SeedSamples,
             d.DeleteUploadsAfterHours > 0 ? d.DeleteUploadsAfterHours : null,
             d.WritesPerHour > 0 ? d.WritesPerHour : null,
-            (int)(uploads.Value.MaxBytes / (1024 * 1024))));
+            (int)(uploads.Value.MaxBytes / (1024 * 1024)),
+            // Set by Render (and could be by any host): lets the deploy workflow confirm which commit is live.
+            Environment.GetEnvironmentVariable("RENDER_GIT_COMMIT") ?? Environment.GetEnvironmentVariable("SOURCE_COMMIT")));
     }
 
     // ---------------- Projects ----------------
@@ -159,14 +161,14 @@ public static class ApiEndpoints
             : TypedResults.NotFound();
 
     /// <summary>The raw IFC file, for the in-browser 3D viewer.</summary>
-    internal static async Task<Results<PhysicalFileHttpResult, NotFound>> GetVersionFile(
+    internal static async Task<Results<FileStreamHttpResult, NotFound>> GetVersionFile(
         Guid id, AppDbContext db, IFileStore files, CancellationToken ct)
     {
         var v = await db.Versions.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
-        var path = v is null ? null : files.GetLocalPath(v.StorageKey);
-        return v is null || !File.Exists(path)
+        var stream = v is null ? null : await files.OpenReadAsync(v.StorageKey, ct);
+        return v is null || stream is null
             ? TypedResults.NotFound()
-            : TypedResults.PhysicalFile(path, "application/octet-stream", v.FileName, enableRangeProcessing: true);
+            : TypedResults.Stream(stream, "application/octet-stream", v.FileName, enableRangeProcessing: true);
     }
 
     // ---------------- Diffs ----------------

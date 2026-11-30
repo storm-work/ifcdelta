@@ -110,6 +110,18 @@ public sealed class ElementRow
         new HashSet<string>(NumericKeys, StringComparer.Ordinal));
 }
 
+/// <summary>Raw file content for <see cref="Storage.DbFileStore"/> (Storage:Provider = Database).</summary>
+public sealed class StoredFile
+{
+    public required string Key { get; set; }
+
+    public required byte[] Content { get; set; }
+
+    public long Size { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
 /// <summary>A comparison of two versions of the same project.</summary>
 public sealed class DiffRun
 {

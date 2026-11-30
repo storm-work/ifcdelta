@@ -29,7 +29,6 @@ public sealed class DemoOptions
 public sealed class DemoSeeder(
     IServiceScopeFactory scopes,
     JobQueue queue,
-    IFileStore files,
     IOptions<DemoOptions> options,
     IWebHostEnvironment env,
     TimeProvider clock,
@@ -105,11 +104,12 @@ public sealed class DemoSeeder(
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var files = scope.ServiceProvider.GetRequiredService<IFileStore>();
 
         var project = new Project { Id = Guid.CreateVersion7(), Name = name, CreatedAt = clock.GetUtcNow(), IsSample = true };
         db.Projects.Add(project);
-        var v1 = await AddVersionAsync(db, project.Id, v1Path, "v1", ct);
-        var v2 = await AddVersionAsync(db, project.Id, v2Path, "v2", ct);
+        var v1 = await AddVersionAsync(db, files, project.Id, v1Path, "v1", ct);
+        var v2 = await AddVersionAsync(db, files, project.Id, v2Path, "v2", ct);
         await db.SaveChangesAsync(ct);
         await queue.EnqueueAsync(new ParseVersionJob(v1.Id), ct);
         await queue.EnqueueAsync(new ParseVersionJob(v2.Id), ct);
@@ -155,7 +155,7 @@ public sealed class DemoSeeder(
         logger.LogInformation("Seeded sample project {Name}", name);
     }
 
-    private async Task<ModelVersion> AddVersionAsync(AppDbContext db, Guid projectId, string path, string label, CancellationToken ct)
+    private async Task<ModelVersion> AddVersionAsync(AppDbContext db, IFileStore files, Guid projectId, string path, string label, CancellationToken ct)
     {
         var id = Guid.CreateVersion7();
         var key = $"{projectId}/{id}.ifc";

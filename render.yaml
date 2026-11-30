@@ -1,0 +1,30 @@
+# Render Blueprint for the public demo API (see docs/DEPLOY.md).
+# Create it with: Render dashboard → New → Blueprint → this repository.
+services:
+  - type: web
+    name: ifcdelta-api
+    runtime: docker
+    plan: free
+    region: frankfurt # close to the Neon database (EU)
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    # Deploys come from GitHub Actions (deploy-api.yml) through a deploy hook, only for commits whose CI passed.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PORT # Render routes traffic to this port; the image listens on 8080
+        value: "8080"
+      - key: Storage__Provider # Render's free disk is wiped on every restart: keep files in PostgreSQL
+        value: Database
+      - key: Demo__SeedSamples
+        value: "true"
+      - key: Demo__WritesPerHour
+        value: "20"
+      - key: Demo__DeleteUploadsAfterHours
+        value: "24"
+      - key: Uploads__MaxBytes # 20 MB: fits the free instance (512 MB RAM, 0.1 CPU)
+        value: "20971520"
+      - key: ConnectionStrings__Default # Neon connection string, entered in the dashboard
+        sync: false
+      - key: CORS_ORIGINS # the web UI's address, e.g. https://ifcdelta.pages.dev
+        sync: false
