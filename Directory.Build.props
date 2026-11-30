@@ -1,0 +1,16 @@
+<Project>
+  <!-- Shared settings for every project in the solution -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Missing XML comments are not errors -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Authors>Alex Neborachko</Authors>
+    <RepositoryUrl>https://github.com/storm-work/IfcDelta</RepositoryUrl>
+  </PropertyGroup>
+</Project>

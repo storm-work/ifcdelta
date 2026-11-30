@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\IfcDelta.Core\IfcDelta.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Xbim.Essentials" Version="6.1.605" />
+  </ItemGroup>
+
+</Project>

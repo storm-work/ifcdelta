@@ -1,0 +1,66 @@
+# Project context: IfcDelta
+
+> Loaded automatically for sessions in this folder (after `Alex/CLAUDE.md` and `Portfolios-IT/CLAUDE.md`).
+> Product design: `../../Job/07_Public_Project_IfcDelta.md` · Code design + departures: `docs/DESIGN.md` · ADRs: `docs/adr/`.
+
+## One-liner
+A "git diff" for building models: upload two IFC versions and see added/removed/modified elements in a table and a colour-coded 3D viewer, with an optional AI "ask the diff" chat.
+
+## Why it exists (portfolio purpose)
+- **Proves CV claim(s):** ASP.NET Core + React/TS full-stack, EF Core/PostgreSQL, background processing + SignalR, 3D on the web, AI tool-calling with evals, and IFC/openBIM domain depth.
+- **Target roles:** IT-1 ★★★ · X-1 ★★★ · IT-2 / X-5 ★★ (with AI chat) · X-2 ★
+- **Type:** NEW · Tag **A+B** (home: Portfolios-IT; CV bullets needed for both CV-A and CV-B)
+
+## Scope
+- **MVP:** upload two IFC versions → background parse → diff by GlobalId → summary cards, filterable table, before/after detail → colour-coded 3D viewer → SignalR progress → CSV/JSON export.
+- **Stretch:** AI "ask the diff" (OpenAI tool-calling over safe parameterised queries + 15–20 question eval set); public demo deploy.
+- **Out of scope:** user accounts, files > ~50 MB, BCF export, collaboration.
+
+## Stack and key decisions
+| Decision | Choice | Why |
+|---|---|---|
+| Backend | .NET 10, ASP.NET Core Minimal API, EF Core | Current LTS |
+| IFC parsing | xBIM Essentials 6.1 (`MemoryModel` only) | Cross-platform; no Windows-only geometry engine (ADR 0002) |
+| Diff identity | GlobalId, ordinal | ADR 0001 |
+| "Moved" detection | Absolute placement origin, 1 mm tolerance | ADR 0002 |
+| Frontend | React + TS + Vite, That Open / web-ifc | Geometry computed in the browser |
+| Database | Neon project `ifcdelta`: `production` = demo, `dev` = development | Free, auto-wakes |
+| Hosting | Cloudflare Pages (web) + Azure App Service F1 (API) | Free tiers |
+| CI | GitHub Actions `ci-dotnet.yml`; Docker built in CI only (from M2) | No local Docker |
+| Tests | xUnit; CLI test runs need `C:\Program Files\dotnet` on PATH | |
+
+## Clean-room note
+New project, not a re-implementation of client or employer work. No client/employer code, data, names or branding. Test fixtures are hand-made (`tests/IfcDelta.Ifc.Tests/Fixtures/generate_fixtures.py`). Demo samples (M2) will be public buildingSMART sample files; credit the source and licence in the README.
+
+## Milestones
+| # | Milestone | Done? | Date |
+|---|---|---|---|
+| M1 | Parse (xBIM) + diff engine + tests | ☑ | 30 Nov 2026 |
+| M2 | API (EF Core, background worker, SignalR) + web UI + 3D viewer | ☐ | |
+| M3 | Dockerfile + compose + CI green + README with GIF + architecture diagram + demo video | ☐ | |
+| M4 | AI "ask the diff" + eval set | ☐ | |
+| M5 | Public demo deploy | ☐ | |
+| CV | CV-A, CV-B, master CV, LinkedIn updated (after M3) | ☐ | |
+
+## Status / next steps *(update at the end of every session)*
+- **Last session (30 Nov 2026):** Scaffolded from the template. Built `IfcDelta.Core` (ModelDiffer, 39 tests) and `IfcDelta.Ifc` (IfcModelReader + PlacementMath, 9 tests incl. end-to-end diff on fixtures). Format check, `-warnaserror` Release build and all 48 tests pass locally. Wrote DESIGN.md and ADR 0001/0002. **Review fixes (same day):** numeric tolerance now only for values the parser marks numeric (`ElementSnapshot.NumericProperties`), so number-like text (`'007'` → `'7'`) is a real change; added IFC2x3 + IFC4x3 fixtures and tests; xBIM CDDL credit in README; removed csproj settings duplicated in `Directory.Build.props`. Now 55 tests (43 Core, 12 Ifc), format check and `-warnaserror` Release build pass. **M2 note:** configure `XbimServices` logging in the API (xBIM prints a "not configured" notice otherwise).
+- **Next (M2):** pick 1–2 public sample IFC models with geometry and make a v2 → `IfcDelta.Api` (EF Core model + migrations on the Neon `dev` branch, upload endpoint, Channel + BackgroundService, SignalR progress, diff endpoints) → `web/` (Vite + React + TS) → add `Dockerfile`, `compose.yml`, `docker.yml`, `ci-web.yml` from the template.
+- **Open questions for Alex:** (1) Neon set-up (see below): status unknown at the start of M2, so ask. (2) Repo `storm-work/IfcDelta` created with GitHub Desktop and pushed? Check that the first CI run is green.
+
+## Neon set-up (Alex is doing this; check at the start of M2)
+Agreed 30 Nov 2026: **no local Postgres**. Each app gets one Neon project (free tier) with two branches.
+
+**Status 30 Nov 2026:** project `ifcdelta` created in AWS eu-central-1 (Frankfurt), database `ifcdelta`, role `ifcdelta_owner`. The first password was pasted into chat by mistake, so **Alex is resetting it**. Still to do (Alex): create the `dev` branch, and put its strings in `IfcDelta/.env` as **`DATABASE_URL`** (direct) and **`DATABASE_URL_POOLED`** (pooled), in Neon's `postgresql://…` URI format. **M2 task:** the API converts the `DATABASE_URL` URI to an Npgsql connection string (`SSL Mode=Require`, `Channel Binding=Require`), so the `ConnectionStrings__Default` row below is replaced by `DATABASE_URL`; update `.env.example` to match. At the start of M2, confirm with Alex that the password was reset; don't print `.env` contents.
+
+| Item | Value |
+|---|---|
+| Project | `ifcdelta` |
+| Postgres version | 18 (matches `pgvector/pgvector:pg18` in CI and compose) |
+| Region | an EU region (e.g. Frankfurt), close to Madeira and to the Azure West Europe API |
+| Branches | `production` (Neon's default) = live demo, used from M5 · `dev` = development, used from M2 |
+| Database | `ifcdelta` (or Neon's default `neondb`) |
+| Local config | Copy the `dev` branch connection string into `IfcDelta/.env` as `ConnectionStrings__Default` (Npgsql format, `SSL Mode=Require`). `.env` is git-ignored. **Never paste the password into chat or commit it.** |
+| Pooled vs direct | Use the **direct** (non-pooled) string for EF Core migrations; the pooled one is fine for the app |
+| Production string | Set later as an Azure App Service setting (M5), never in the repo |
+
+How M2 uses it: the API reads `ConnectionStrings__Default` from `.env` locally (load via `DotNetEnv` or user-secrets; decide in M2). EF Core migrations run against `dev`. CI integration tests use the Postgres service container, not Neon.
