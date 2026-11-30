@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
+using Xbim.Common.Configuration;
 
 // Local development: load the git-ignored IfcDelta/.env into environment variables.
 // Real environment variables (CI, Azure App Service) always win.
@@ -69,6 +70,12 @@ services.AddOptions<CorsOptions>().Configure<IConfiguration>((cors, config) =>
 });
 
 var app = builder.Build();
+
+// Route xBIM's own logging into ASP.NET Core logging (otherwise it prints a "not configured" notice).
+if (!XbimServices.Current.IsBuilt)
+{
+    XbimServices.Current.ConfigureServices(s => s.AddXbimToolkit(c => c.AddLoggerFactory(app.Services.GetRequiredService<ILoggerFactory>())));
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

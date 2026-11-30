@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Public demo models (real Revit / SketchUp exports with geometry) -->
+    <None Include="..\..\samples\**\*.ifc" Link="Samples\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

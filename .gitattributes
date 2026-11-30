@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Public sample models: keep byte-identical to the published originals (CRLF, no normalisation)
+samples/**/*.ifc -text

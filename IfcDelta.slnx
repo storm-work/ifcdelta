@@ -9,4 +9,7 @@
     <Project Path="tests/IfcDelta.Core.Tests/IfcDelta.Core.Tests.csproj" />
     <Project Path="tests/IfcDelta.Ifc.Tests/IfcDelta.Ifc.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/IfcDelta.SampleMaker/IfcDelta.SampleMaker.csproj" />
+  </Folder>
 </Solution>
