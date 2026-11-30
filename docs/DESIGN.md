@@ -59,6 +59,15 @@ Data flow: `IFC file → IfcModelReader.Read → ElementSnapshot[] → ModelDiff
 | 3D viewer | `src/viewer/`: `loadIfc` (web-ifc, meshes per GlobalId, placements baked in float64 around a shared origin), `DiffScene` (three.js, materials per change type, raycast picking, zoom-to-element, on-demand rendering), `ModelViewer` (React, lazy-loaded). Colours come from `GET /api/diffs/{id}/changes` and the CSS theme tokens. ADR 0003 |
 | Quality | oxlint (warnings fail), `tsc -b` strict, Vitest + Testing Library, `ci-web.yml` |
 
+## Delivery (M3)
+
+| Piece | Detail |
+|---|---|
+| `Dockerfile` (API) | Multi-stage (SDK → aspnet runtime), restore layer cached on `.csproj` files, runs as the non-root `app` user, uploads under `/app/data` (volume), bundles `samples/` for seeding |
+| `web/Dockerfile` | Node 22 build → nginx. `web/nginx.conf` proxies `/api` and `/hubs` (WebSocket upgrade) to the API, so the browser sees one origin; SPA fallback; one-year cache for hashed assets |
+| `compose.yml` | PostgreSQL 18 + API + web. `Demo__SeedSamples=true` loads the sample pairs into an empty database (`DemoSeeder`) |
+| `docker.yml` | Builds both images, runs the stack and smoke-tests it through nginx: seeded projects, diff numbers (+1 −4 ~9), change map, CSV, raw file, SignalR negotiate, `application/wasm` MIME type |
+
 ## Departures from the original design
 
 | Original | Now | Why |

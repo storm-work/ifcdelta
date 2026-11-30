@@ -1,0 +1,75 @@
+name: Docker
+
+# Builds both images and runs the full stack (compose.yml) end to end: PostgreSQL + API + nginx/web.
+# This is the only place the containers are tested (no local Docker on the dev box).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  compose-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compose file is valid
+        run: docker compose config --quiet
+
+      - name: Build and start the stack
+        run: docker compose up -d --build
+
+      - name: Smoke test through nginx (seeded samples, diff, viewer files, SPA routing)
+        run: |
+          set -euo pipefail
+          base=http://localhost:8080
+
+          wait_for() { # wait_for <description> <command>
+            for i in $(seq 1 90); do
+              if eval "$2" > /dev/null 2>&1; then echo "ok: $1"; return 0; fi
+              sleep 2
+            done
+            echo "timed out: $1"; return 1
+          }
+
+          wait_for "web UI is served" "curl -fs $base/ | grep -q '<title>IfcDelta</title>'"
+          wait_for "SPA fallback for deep links" "curl -fs $base/diffs/abc | grep -q '<div id=\"root\">'"
+          wait_for "API reachable through nginx" "curl -fs $base/api/projects"
+          wait_for "two sample projects seeded" "[ \$(curl -fs $base/api/projects | jq length) -eq 2 ]"
+
+          project=$(curl -fs $base/api/projects | jq -r '.[] | select(.name | startswith("Sample: office")) | .id')
+          wait_for "office diff ready" "curl -fs $base/api/projects/$project/diffs | jq -e '.[0].status == \"Ready\"'"
+
+          run=$(curl -fs $base/api/projects/$project/diffs | jq '.[0]')
+          echo "$run" | jq '{added, removed, modified, unchanged}'
+          [ "$(echo "$run" | jq -c '[.added, .removed, .modified, .unchanged]')" = "[1,4,9,102]" ]
+
+          diff=$(echo "$run" | jq -r .id)
+          [ "$(curl -fs $base/api/diffs/$diff/changes | jq length)" -eq 14 ]
+          # Download to files first: `curl | head` would end curl with SIGPIPE, which pipefail turns into a failure.
+          curl -fs "$base/api/diffs/$diff/export?format=csv" -o /tmp/diff.csv
+          head -1 /tmp/diff.csv | grep -q 'GlobalId,ChangeType'
+
+          version=$(echo "$run" | jq -r .toVersionId)
+          curl -fs $base/api/versions/$version/file -o /tmp/v2.ifc
+          head -c 12 /tmp/v2.ifc | grep -q 'ISO-10303-21'
+
+          # SignalR negotiate through the proxy
+          curl -fs -X POST "$base/hubs/progress/negotiate?negotiateVersion=1" | jq -e '.connectionToken'
+
+          # web-ifc wasm is served with the right MIME type (browsers refuse to stream-compile otherwise)
+          main=$(curl -fs $base/ | grep -o 'assets/index-[^"]*\.js' | head -1)
+          viewer=$(curl -fs $base/$main | grep -o 'ModelViewer-[A-Za-z0-9_-]*\.js' | head -1)
+          wasmfile=$(curl -fs $base/assets/$viewer | grep -o 'web-ifc-[A-Za-z0-9_-]*\.wasm' | grep -v -- '-mt' | head -1)
+          echo "bundle: $main → $viewer → $wasmfile"
+          curl -fsI $base/assets/$wasmfile | grep -i '^content-type: application/wasm'
+          echo "all smoke checks passed"
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop
+        if: always()
+        run: docker compose down -v

@@ -1,0 +1,16 @@
+# Keep the API build context small and free of secrets
+.env
+.env.*
+**/bin/
+**/obj/
+**/TestResults/
+**/data/local/
+.git/
+.github/
+.vs/
+.vscode/
+docs/
+tests/
+tools/
+web/
+*.md

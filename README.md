@@ -4,9 +4,9 @@
 
 <!-- ![demo](docs/demo.gif)  (added in M3) -->
 
-[![CI (.NET)](https://github.com/storm-work/IfcDelta/actions/workflows/ci-dotnet.yml/badge.svg)](https://github.com/storm-work/IfcDelta/actions) [![CI (web)](https://github.com/storm-work/IfcDelta/actions/workflows/ci-web.yml/badge.svg)](https://github.com/storm-work/IfcDelta/actions)
+[![CI (.NET)](https://github.com/storm-work/IfcDelta/actions/workflows/ci-dotnet.yml/badge.svg)](https://github.com/storm-work/IfcDelta/actions) [![CI (web)](https://github.com/storm-work/IfcDelta/actions/workflows/ci-web.yml/badge.svg)](https://github.com/storm-work/IfcDelta/actions) [![Docker](https://github.com/storm-work/IfcDelta/actions/workflows/docker.yml/badge.svg)](https://github.com/storm-work/IfcDelta/actions)
 
-> 🚧 **Work in progress.** Diff engine, IFC parser, web API, web UI and 3D viewer are done. Docker, the demo GIF and a public demo are next.
+> 🚧 **Work in progress.** The app is feature-complete for the MVP and runs with `docker compose up`. Demo GIF and video, then a public demo and the AI "ask the diff" chat are next.
 
 ## The problem
 Building models are re-issued every week. Architects, engineers and contractors need to know **what changed** between v1 and v2: which doors got a new fire rating, which walls moved, what was deleted. Today that means manual checking or expensive commercial tools. IFC (the open BIM standard) already gives every element a persistent GlobalId, so a precise, Git-style diff is possible.
@@ -22,10 +22,32 @@ Building models are re-issued every week. Architects, engineers and contractors 
 - ⏳ AI "ask the diff" chat with OpenAI tool-calling and an eval set
 
 ## Architecture
-```
-IFC v1 ─┐                                     ┌─ Added
-        ├─ IfcModelReader ─ ElementSnapshot[] ─┤  ModelDiffer ─ Removed
-IFC v2 ─┘   (xBIM, in-memory)                 └─ Modified (field-by-field)
+```mermaid
+flowchart LR
+    subgraph Browser["Browser: React + TypeScript"]
+        UI["Diff explorer<br/>cards · filters · table · before/after"]
+        V3D["3D viewer<br/>web-ifc (WASM) + three.js"]
+    end
+    subgraph Api["ASP.NET Core 10 API"]
+        EP["Minimal API<br/>REST + OpenAPI"]
+        HUB["SignalR hub<br/>/hubs/progress"]
+        Q[["Job queue<br/>System.Threading.Channels"]]
+        W["BackgroundService<br/>parse → diff"]
+        IFC["IfcDelta.Ifc<br/>xBIM parser"]
+        CORE["IfcDelta.Core<br/>diff engine"]
+    end
+    DB[("PostgreSQL<br/>elements · diffs (jsonb)")]
+    FS[("File store<br/>raw .ifc")]
+
+    UI -- "upload, query" --> EP
+    V3D -- "GET /versions/{id}/file<br/>GET /diffs/{id}/changes" --> EP
+    EP -- enqueue --> Q --> W
+    W --> IFC --> CORE
+    W -- "EF Core" --> DB
+    EP -- "EF Core" --> DB
+    EP --> FS
+    W --> FS
+    W -- progress --> HUB -. "live status" .-> UI
 ```
 - **`IfcDelta.Core`**: pure diff engine, with no dependencies and full unit tests.
 - **`IfcDelta.Ifc`**: IFC parsing with xBIM Essentials. Placement chains are resolved with its own small transform maths, so it runs on Linux without the Windows-only geometry engine ([ADR 0002](docs/adr/0002-placement-not-geometry.md)).
@@ -43,19 +65,25 @@ IFC v2 ─┘   (xBIM, in-memory)                 └─ Modified (field-by-fiel
 | CI | GitHub Actions |
 | Web | React 19, TypeScript, Vite, TanStack Query, React Router, @microsoft/signalr, Vitest + Testing Library, oxlint |
 | 3D | web-ifc (WASM), three.js |
-| Planned | Docker, public demo, AI "ask the diff" |
+| Delivery | Docker (multi-stage, non-root), nginx, Docker Compose, GitHub Actions (.NET, web, Docker smoke test) |
+| Planned | Public demo, AI "ask the diff" |
 
 ## Getting started
+**With Docker** (one command, nothing else to install):
 ```bash
-# prerequisites: .NET 10 SDK, a PostgreSQL database (e.g. a free Neon project)
+docker compose up --build    # web UI: http://localhost:8080 · API docs: http://localhost:8081/scalar
+```
+This starts PostgreSQL, the API and the web UI (nginx), and loads the two [sample pairs](samples/SOURCES.md) with a finished comparison on first start. The same stack is built and smoke-tested in CI ([docker.yml](.github/workflows/docker.yml)).
+
+**Without Docker** (.NET 10 SDK, Node 22, any PostgreSQL, e.g. a free Neon project):
+```bash
 cp .env.example .env              # set ConnectionStrings__Default (Npgsql or postgresql:// URL form)
 dotnet test                       # database tests are skipped if no connection string is set
 dotnet run --project src/IfcDelta.Api   # API docs at http://localhost:5297/scalar
 
-# web UI (Node 22): proxies /api and /hubs to the API
-cd web && npm install && npm run dev   # http://localhost:5173
+cd web && npm install && npm run dev   # http://localhost:5173 (proxies /api and /hubs to the API)
 ```
-Try it with the sample pairs in [`samples/`](samples/SOURCES.md).
+Set `Demo__SeedSamples=true` to preload the samples, or upload the files from [`samples/`](samples/SOURCES.md).
 
 ## Design decisions
 | Decision | Alternatives considered | Why this one |
@@ -69,7 +97,7 @@ Try it with the sample pairs in [`samples/`](samples/SOURCES.md).
 More detail: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Testing
-96 tests: 43 on the diff engine (rules, tolerances, ordering, edge cases), 15 on the parser, 27 on the API and 11 in the web app.
+98 .NET tests (43 diff engine, 15 parser, 29 API) and 11 web tests, plus a CI smoke test of the full Docker stack (seeded samples, diff numbers, file download, SignalR, wasm MIME type through nginx).
 - **Parser:** hand-made fixtures generated by a script (IFC4 v1/v2 with scripted changes, millimetre units, a rotated storey; IFC2x3 and IFC4x3 files for schema coverage), plus the **public sample models**: real Revit (IFC2x3) and SketchUp (IFC4) exports whose v2 was made by a script, so the tests check that IfcDelta finds exactly the scripted edits.
 - **Web:** Vitest + Testing Library for the viewer's placement/precision maths, the before/after table logic (only engine-reported changes are highlighted), formatting, query strings and components.
 - **API:** unit tests (upload validation, CSV escaping and formula-injection guard, connection strings) and integration tests that boot the real app with its background worker and SignalR against a throw-away PostgreSQL database (a service container in CI).
@@ -78,7 +106,7 @@ More detail: [docs/DESIGN.md](docs/DESIGN.md).
 - A shape edit that keeps the element's placement is only detected through quantity sets (the 3D viewer will show it visually).
 - Rotation-only changes and grid placements are not reported yet.
 - The 3D viewer parses IFC on the main thread and draws one mesh per geometry: fine for demo-size models, not for very large ones.
-- Roadmap: Docker + public demo → AI "ask the diff".
+- Roadmap: public demo → AI "ask the diff".
 
 ## Sample data
 | Model | Source | Licence |

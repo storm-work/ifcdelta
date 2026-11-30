@@ -1,0 +1,44 @@
+# One command for reviewers with Docker:
+#   docker compose up --build      → http://localhost:8080 (API docs: http://localhost:8081/scalar)
+# Starts PostgreSQL, the API and the web UI, and loads the two public sample pairs on first start.
+# (The author's dev box has no Docker: there the app runs natively against Neon. CI runs this file.)
+name: ifcdelta
+
+services:
+  db:
+    image: pgvector/pgvector:pg18 # PostgreSQL 18, same major version as Neon and CI
+    environment:
+      POSTGRES_USER: ifcdelta
+      POSTGRES_PASSWORD: ifcdelta # local demo only
+      POSTGRES_DB: ifcdelta
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ifcdelta"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: Host=db;Database=ifcdelta;Username=ifcdelta;Password=ifcdelta
+      Demo__SeedSamples: "true"
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    volumes:
+      - uploads:/app/data
+    ports:
+      - "8081:8080" # direct API access for /scalar; the UI goes through nginx
+
+  web:
+    build: ./web
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:
+  uploads:

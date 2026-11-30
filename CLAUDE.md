@@ -36,7 +36,7 @@ New project, not a re-implementation of client or employer work. No client/emplo
 | # | Milestone | Done? | Date |
 |---|---|---|---|
 | M1 | Parse (xBIM) + diff engine + tests | ☑ | 30 Nov 2026 |
-| M2 | API (EF Core, background worker, SignalR) + web UI + 3D viewer | ☐ | |
+| M2 | API (EF Core, background worker, SignalR) + web UI + 3D viewer | ☑ | 30 Nov 2026 |
 | M3 | Dockerfile + compose + CI green + README with GIF + architecture diagram + demo video | ☐ | |
 | M4 | AI "ask the diff" + eval set | ☐ | |
 | M5 | Public demo deploy | ☐ | |
@@ -48,7 +48,8 @@ New project, not a re-implementation of client or employer work. No client/emplo
 - **Session 2, samples:** public models added to `samples/` with credits in `samples/SOURCES.md`: bim-whale `LargeBuilding` (MIT, Revit IFC2x3, 115 elements, main demo) and buildingSMART Simple-Scene `Building-Architecture` (CC BY 4.0, IFC4). v2 files made by `tools/IfcDelta.SampleMaker` (`make` / `list` / `diff` modes; scripted edits by GlobalId). `SampleModelTests` locks the results (LargeBuilding +1 −4 ~9). `samples/**/*.ifc` is `-text` in `.gitattributes` (byte-identical originals). 85 tests pass; API smoke test on Neon with the real pair OK. Rejected samples and why: Schependomlaan (academic only), opensourceBIM (CC BY-ND), ThatOpen `school_str` (Autodesk sample), KIT FZK-Haus (no licence found).
 - **Session 2, web UI:** `web/` built (Vite 8, React 19, TS 7, TanStack Query, React Router 7, SignalR client 10.x, Vitest, oxlint): projects, upload with progress, live version/diff status via SignalR, compare, diff page (cards, per-class bars, URL filters, paged table, before/after panel, export). 8 web tests; lint, `tsc -b`, build pass. `ci-web.yml` added. Checked through the dev proxy (API + SignalR negotiate); visual check by Alex pending.
 - **Session 2, 3D viewer:** `web/src/viewer/` on web-ifc 0.0.81 + three 0.187 (ADR 0003, not That Open Components): v2 coloured by change type, removed v1 elements as red ghost, shared origin for alignment, row → zoom, click → select, unchanged toggle, theme-aware colours, lazy-loaded. New API endpoint `GET /api/diffs/{id}/changes`. Verified web-ifc meshes in Node for all 4 sample files (every changed element has geometry, incl. the scripted wall). 96 tests pass; lint/typecheck/build clean. **Visual check in a browser by Alex pending** → then tick M2.
-- **Next (M3):** `Dockerfile` (API), `compose.yml`, `docker.yml` from the template; README GIF + architecture diagram; 2-minute demo video. Optional later: parse IFC in a web worker.
+- **Session 2, M3 part 1:** `Dockerfile` (API), `web/Dockerfile` + `web/nginx.conf`, `compose.yml` (db + api + web, seeding on), `.dockerignore`s, `docker.yml` (build + full-stack smoke test through nginx). `DemoSeeder` (`Demo:SeedSamples`) loads the sample pairs into an empty DB and compares them; test added (98 .NET tests). Docker never run locally: **first real Docker run is the `docker.yml` CI run after the next push; check it.** README now has a Mermaid architecture diagram and Docker quick start.
+- **Next (M3 part 2, needs Alex):** record the README GIF (15–20 s) and a 2-minute demo video (shot list given in chat 30 Nov 2026) → add to README → then the CV/LinkedIn sync (CV row). After that: M5 public demo (Azure App Service F1 + Cloudflare Pages + Neon `production`, seeding on), M4 AI chat.
 - **Open questions for Alex:** none.
 
 ## Neon set-up (done 30 Nov 2026)

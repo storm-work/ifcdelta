@@ -24,6 +24,8 @@
   <ItemGroup>
     <!-- Reuse the hand-made IFC fixtures from the parser tests -->
     <None Include="..\IfcDelta.Ifc.Tests\Fixtures\*.ifc" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Public sample pairs, for the demo seeder test -->
+    <None Include="..\..\samples\**\*.ifc" Link="Samples\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

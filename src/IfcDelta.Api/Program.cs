@@ -51,6 +51,8 @@ services.AddSingleton<JobQueue>();
 services.AddScoped<VersionParser>();
 services.AddScoped<DiffRunner>();
 services.AddHostedService<ProcessingWorker>();
+services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.Section));
+services.AddHostedService<DemoSeeder>();
 services.AddSingleton<IProgressNotifier, SignalRProgressNotifier>();
 services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
