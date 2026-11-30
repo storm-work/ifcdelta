@@ -8,14 +8,29 @@ The full product design (scope, data model, API, UI, presentation) is in `../../
 src/
 ├─ IfcDelta.Core/   pure diff engine + domain records. No dependencies. Fully unit-tested.
 ├─ IfcDelta.Ifc/    IFC → ElementSnapshot (xBIM Essentials, in-memory model only)
-├─ IfcDelta.Api/    (M2) ASP.NET Core 10 Minimal API, EF Core/PostgreSQL, SignalR, BackgroundService
+├─ IfcDelta.Api/    ASP.NET Core 10 Minimal API, EF Core/PostgreSQL, SignalR, BackgroundService
 web/                (M2) React + TypeScript + Vite, That Open / web-ifc viewer
 tests/
 ├─ IfcDelta.Core.Tests/   diff rules, tolerances, ordering, edge cases
-└─ IfcDelta.Ifc.Tests/    parser against hand-made IFC4 fixtures + end-to-end diff
+├─ IfcDelta.Ifc.Tests/    parser against hand-made IFC4 fixtures + end-to-end diff
+└─ IfcDelta.Api.Tests/    unit tests (validation, CSV, connection strings) + HTTP/worker/SignalR integration tests
 ```
 
 Data flow: `IFC file → IfcModelReader.Read → ElementSnapshot[] → ModelDiffer.Compare(v1, v2) → DiffResult`.
+
+## API (IfcDelta.Api)
+
+| Area | How it works |
+|---|---|
+| Upload | `POST /api/projects/{id}/versions` (multipart). Checks `.ifc` extension, 50 MB limit and the `ISO-10303-21` header, saves the file via `IFileStore` (local disk; Blob later), queues a parse job, returns **202**. |
+| Background work | One `Channel<Job>` read by `ProcessingWorker` (`BackgroundService`), one job at a time, each in its own DI scope. Job state lives in the DB; at start-up the worker re-queues versions/diffs left unfinished. |
+| Parse | xBIM → `ElementSnapshot` → `elements` rows (properties as `jsonb`, numeric keys as `text[]`, placement x/y/z), inserted in batches of 1000. |
+| Diff | `POST /api/projects/{id}/diffs` needs both versions `Ready` (else 409); the same pair is reused. Rows go into `diff_items` in engine order, so `id` order = report order. |
+| Read | Summary + per-class counts + storeys; items filtered by type/class/storey/search with paging; before/after detail; CSV (formula-injection safe) and JSON export; raw IFC file for the viewer. |
+| Progress | SignalR `/hubs/progress`: clients call `Watch(projectId)` and get `progress` events `{kind, id, projectId, status, percent, message}`. |
+| Schema | snake_case tables and columns (EFCore.NamingConventions), enums as text, so ad-hoc SQL and the M4 AI tools read cleanly. Migrations in `Data/Migrations`, applied at start-up (`Database:MigrateOnStartup`). |
+| Config | `ConnectionStrings__Default` from env or the git-ignored `.env` (DotNetEnv). Npgsql key/value **or** Neon's `postgresql://` URL both work. API docs at `/scalar`, spec at `/openapi/v1.json`. |
+| Tests | Integration tests boot the real app (`WebApplicationFactory`) against a **throw-away database** created on the configured server (CI Postgres container, or Neon locally) and dropped afterwards; skipped when no server is configured. |
 
 ## Diff rules (IfcDelta.Core)
 
@@ -37,7 +52,9 @@ Data flow: `IFC file → IfcModelReader.Read → ElementSnapshot[] → ModelDiff
 |---|---|---|
 | Geometry change = bounding-box delta | Geometry change = **placement-origin delta** | Bounding boxes need the xBIM geometry engine, which is Windows-only native code and would break Linux CI and hosting. ADR 0002. |
 | `docker-compose.yml`, `src/ifcdelta-web/` | `compose.yml`, `web/` | Matches the shared portfolio template |
-| Testcontainers for API integration tests | Postgres **service container in GitHub Actions**; locally the Neon `dev` branch | No local Docker on the dev box |
+| Testcontainers for API integration tests | Postgres **service container in GitHub Actions**; locally a temporary database on the Neon `dev` server | No local Docker on the dev box |
+| `Element.BBoxMin/BBoxMax` | `elements.x/y/z` (placement origin) | Same reason as ADR 0002 |
+| Unique index `(VersionId, GlobalId)` | Non-unique | Bad files can repeat a GlobalId; the engine warns and the first occurrence wins |
 | Demo on Azure Container Apps / Fly.io | Cloudflare Pages + Azure App Service F1 + Neon | Free tiers (see `PORTFOLIO_PLAN.md` §3) |
 
 ## Known limitations (M1)

@@ -1,9 +1,11 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/IfcDelta.Api/IfcDelta.Api.csproj" />
     <Project Path="src/IfcDelta.Core/IfcDelta.Core.csproj" />
     <Project Path="src/IfcDelta.Ifc/IfcDelta.Ifc.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/IfcDelta.Api.Tests/IfcDelta.Api.Tests.csproj" />
     <Project Path="tests/IfcDelta.Core.Tests/IfcDelta.Core.Tests.csproj" />
     <Project Path="tests/IfcDelta.Ifc.Tests/IfcDelta.Ifc.Tests.csproj" />
   </Folder>
