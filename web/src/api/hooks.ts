@@ -17,6 +17,10 @@ const busyDiff = (s: DiffStatus) => s === 'Queued' || s === 'Running'
 
 // SignalR (useProjectProgress) refreshes these instantly; the slow polling below is only a fallback.
 
+export function useInfo() {
+  return useQuery({ queryKey: ['info'], queryFn: api.getInfo, staleTime: Infinity })
+}
+
 export function useProjects() {
   return useQuery({ queryKey: keys.projects, queryFn: api.listProjects })
 }

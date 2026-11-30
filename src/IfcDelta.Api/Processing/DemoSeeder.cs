@@ -14,6 +14,12 @@ public sealed class DemoOptions
 
     /// <summary>Folder with one sub-folder per pair (<c>*-v1.ifc</c> + <c>*-v2.ifc</c>). Relative to the content root.</summary>
     public string SamplesPath { get; set; } = "samples";
+
+    /// <summary>Public demo: uploads, new projects and diffs allowed per client IP per hour. 0 = unlimited.</summary>
+    public int WritesPerHour { get; set; }
+
+    /// <summary>Public demo: delete projects that are not samples after this many hours. 0 = keep forever.</summary>
+    public int DeleteUploadsAfterHours { get; set; }
 }
 
 /// <summary>
@@ -100,7 +106,7 @@ public sealed class DemoSeeder(
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        var project = new Project { Id = Guid.CreateVersion7(), Name = name, CreatedAt = clock.GetUtcNow() };
+        var project = new Project { Id = Guid.CreateVersion7(), Name = name, CreatedAt = clock.GetUtcNow(), IsSample = true };
         db.Projects.Add(project);
         var v1 = await AddVersionAsync(db, project.Id, v1Path, "v1", ct);
         var v2 = await AddVersionAsync(db, project.Id, v2Path, "v2", ct);

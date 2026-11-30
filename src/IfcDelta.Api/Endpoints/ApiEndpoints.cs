@@ -22,21 +22,24 @@ public static class ApiEndpoints
     {
         var api = app.MapGroup("/api");
 
+        api.MapGet("/info", GetInfo).WithTags("Info");
+
         var projects = api.MapGroup("/projects").WithTags("Projects");
-        projects.MapPost("/", CreateProject);
+        projects.MapPost("/", CreateProject).RequireRateLimiting(DemoGuards.WritesPolicy);
         projects.MapGet("/", ListProjects);
         projects.MapGet("/{id:guid}", GetProject).WithName(nameof(GetProject));
 
         var versions = api.WithTags("Versions");
         versions.MapPost("/projects/{id:guid}/versions", UploadVersion)
             .DisableAntiforgery() // JSON/multipart API without cookie auth
+            .RequireRateLimiting(DemoGuards.WritesPolicy)
             .Accepts<IFormFile>("multipart/form-data");
         versions.MapGet("/projects/{id:guid}/versions", ListVersions);
         versions.MapGet("/versions/{id:guid}", GetVersion).WithName(nameof(GetVersion));
         versions.MapGet("/versions/{id:guid}/file", GetVersionFile);
 
         var diffs = api.WithTags("Diffs");
-        diffs.MapPost("/projects/{id:guid}/diffs", CreateDiff);
+        diffs.MapPost("/projects/{id:guid}/diffs", CreateDiff).RequireRateLimiting(DemoGuards.WritesPolicy);
         diffs.MapGet("/projects/{id:guid}/diffs", ListDiffs);
         diffs.MapGet("/diffs/{id:guid}", GetDiff).WithName(nameof(GetDiff));
         diffs.MapGet("/diffs/{id:guid}/items", GetDiffItems);
@@ -46,6 +49,16 @@ public static class ApiEndpoints
     }
 
     private static ProblemHttpResult Problem(int status, string detail) => TypedResults.Problem(detail, statusCode: status);
+
+    internal static Ok<ApiInfoDto> GetInfo(IOptions<DemoOptions> demo, IOptions<UploadOptions> uploads)
+    {
+        var d = demo.Value;
+        return TypedResults.Ok(new ApiInfoDto(
+            d.SeedSamples,
+            d.DeleteUploadsAfterHours > 0 ? d.DeleteUploadsAfterHours : null,
+            d.WritesPerHour > 0 ? d.WritesPerHour : null,
+            (int)(uploads.Value.MaxBytes / (1024 * 1024))));
+    }
 
     // ---------------- Projects ----------------
 
@@ -66,7 +79,7 @@ public static class ApiEndpoints
 
     internal static async Task<Ok<List<ProjectDto>>> ListProjects(AppDbContext db, CancellationToken ct) =>
         TypedResults.Ok(await db.Projects.AsNoTracking().OrderByDescending(p => p.CreatedAt)
-            .Select(p => new ProjectDto(p.Id, p.Name, p.CreatedAt)).ToListAsync(ct));
+            .Select(p => new ProjectDto(p.Id, p.Name, p.CreatedAt, p.IsSample)).ToListAsync(ct));
 
     internal static async Task<Results<Ok<ProjectDto>, NotFound>> GetProject(Guid id, AppDbContext db, CancellationToken ct) =>
         await db.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct) is { } p

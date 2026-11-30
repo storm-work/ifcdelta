@@ -26,6 +26,9 @@ public sealed class Project
     public required string Name { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>Created by the demo seeder. Sample projects are never deleted by the demo clean-up.</summary>
+    public bool IsSample { get; set; }
 }
 
 /// <summary>One uploaded IFC file. Parsed in the background into <see cref="ElementRow"/>s.</summary>

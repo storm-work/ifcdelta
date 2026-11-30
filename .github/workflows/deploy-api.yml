@@ -1,0 +1,72 @@
+name: Deploy API (Azure)
+
+# Deploys the API to Azure App Service, but only commits whose "CI (.NET)" run passed.
+# Needs: secret AZURE_WEBAPP_PUBLISH_PROFILE, variables AZURE_WEBAPP_NAME and API_URL (see docs/DEPLOY.md).
+# Until those exist the workflow skips itself, so forks and fresh clones stay green.
+on:
+  workflow_run:
+    workflows: ["CI (.NET)"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - id: check
+        env:
+          PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          APP: ${{ vars.AZURE_WEBAPP_NAME }}
+        run: |
+          if [ -n "$PROFILE" ] && [ -n "$APP" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Azure deployment is not configured (see docs/DEPLOY.md). Skipping."
+          fi
+
+  deploy:
+    needs: check
+    if: needs.check.outputs.configured == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.API_URL }}/scalar
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # workflow_run: deploy exactly the commit that CI tested
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish
+        run: dotnet publish src/IfcDelta.Api/IfcDelta.Api.csproj -c Release -o publish -p:UseAppHost=false
+
+      - name: Deploy to App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: publish
+
+      - name: Smoke test (allows for a free-tier cold start)
+        if: vars.API_URL != ''
+        env:
+          API: ${{ vars.API_URL }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 30 "$API/health"; then echo; break; fi
+            echo "waiting for the app to start ($i)…"; sleep 10
+          done
+          curl -fsS --max-time 30 "$API/api/info" | tee /dev/stderr | jq -e '.demo == true'
+          curl -fsS --max-time 30 "$API/api/projects" | jq -e 'length >= 2'

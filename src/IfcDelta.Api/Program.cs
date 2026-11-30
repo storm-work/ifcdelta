@@ -53,6 +53,7 @@ services.AddScoped<DiffRunner>();
 services.AddHostedService<ProcessingWorker>();
 services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.Section));
 services.AddHostedService<DemoSeeder>();
+services.AddDemoGuards();
 services.AddSingleton<IProgressNotifier, SignalRProgressNotifier>();
 services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -82,6 +83,7 @@ if (!XbimServices.Current.IsBuilt)
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors();
+app.UseRateLimiter();
 
 app.MapOpenApi();
 app.MapScalarApiReference(); // interactive API docs at /scalar

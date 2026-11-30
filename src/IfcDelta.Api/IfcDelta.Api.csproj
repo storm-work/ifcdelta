@@ -23,6 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Public sample pairs, published with the app for demo seeding (Demo:SeedSamples) -->
+    <Content Include="..\..\samples\**\*.ifc" Link="samples\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="IfcDelta.Api.Tests" />
   </ItemGroup>
 

@@ -7,10 +7,17 @@ public sealed record CreateProjectRequest(string Name);
 
 public sealed record CreateDiffRequest(Guid FromVersionId, Guid ToVersionId);
 
-public sealed record ProjectDto(Guid Id, string Name, DateTimeOffset CreatedAt)
+public sealed record ProjectDto(Guid Id, string Name, DateTimeOffset CreatedAt, bool IsSample)
 {
-    public static ProjectDto From(Project p) => new(p.Id, p.Name, p.CreatedAt);
+    public static ProjectDto From(Project p) => new(p.Id, p.Name, p.CreatedAt, p.IsSample);
 }
+
+/// <summary>What the UI needs to know about this deployment (public-demo notices).</summary>
+/// <param name="Demo">True on the public demo (samples seeded).</param>
+/// <param name="UploadRetentionHours">Uploaded projects are deleted after this many hours; null = kept.</param>
+/// <param name="WritesPerHour">Uploads/projects/diffs allowed per client per hour; null = unlimited.</param>
+/// <param name="MaxUploadMb">Largest accepted IFC file.</param>
+public sealed record ApiInfoDto(bool Demo, int? UploadRetentionHours, int? WritesPerHour, int MaxUploadMb);
 
 public sealed record VersionDto(
     Guid Id,

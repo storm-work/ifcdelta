@@ -13,13 +13,13 @@ COPY src/IfcDelta.Api/IfcDelta.Api.csproj src/IfcDelta.Api/
 RUN dotnet restore src/IfcDelta.Api/IfcDelta.Api.csproj
 
 COPY src/ src/
+COPY samples/ samples/
 RUN dotnet publish src/IfcDelta.Api/IfcDelta.Api.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
+# The publish output includes samples/ (see IfcDelta.Api.csproj) for optional demo seeding.
 COPY --from=build /app/publish .
-# Public sample pairs for the optional demo seeding (Demo__SeedSamples=true).
-COPY samples/ samples/
 # Uploaded IFC files. Owned by the non-root `app` user so a mounted volume inherits write access.
 RUN mkdir -p /app/data/uploads && chown -R app /app/data
 

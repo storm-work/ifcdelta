@@ -11,6 +11,14 @@ export interface Project {
   id: string
   name: string
   createdAt: string
+  isSample: boolean
+}
+
+export interface ApiInfo {
+  demo: boolean
+  uploadRetentionHours: number | null
+  writesPerHour: number | null
+  maxUploadMb: number
 }
 
 export interface Version {

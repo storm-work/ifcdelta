@@ -1,4 +1,4 @@
-import type { ChangeMapEntry, DiffItem, DiffRun, DiffSummary, ElementDetail, ItemFilter, Paged, Project, Version } from './types'
+import type { ApiInfo, ChangeMapEntry, DiffItem, DiffRun, DiffSummary, ElementDetail, ItemFilter, Paged, Project, Version } from './types'
 
 /** Empty in development (Vite proxies /api and /hubs); the API's URL in production builds. */
 export const apiBase = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
@@ -48,6 +48,7 @@ export function itemQuery(filter: ItemFilter): string {
 }
 
 export const api = {
+  getInfo: () => request<ApiInfo>('/api/info'),
   listProjects: () => request<Project[]>('/api/projects'),
   createProject: (name: string) => request<Project>('/api/projects', postJson({ name })),
   getProject: (id: string) => request<Project>(`/api/projects/${id}`),

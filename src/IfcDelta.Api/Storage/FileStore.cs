@@ -7,6 +7,9 @@ public interface IFileStore
 
     /// <summary>A local path the parser and the file endpoint can open. A remote store would download to a temp file first.</summary>
     string GetLocalPath(string key);
+
+    /// <summary>Deletes every file under a folder key (e.g. all versions of one project).</summary>
+    Task DeleteFolderAsync(string folder, CancellationToken ct);
 }
 
 public sealed class StorageOptions
@@ -45,5 +48,16 @@ public sealed class LocalFileStore : IFileStore
         }
 
         return path;
+    }
+
+    public Task DeleteFolderAsync(string folder, CancellationToken ct)
+    {
+        var path = GetLocalPath(folder);
+        if (Directory.Exists(path))
+        {
+            Directory.Delete(path, recursive: true);
+        }
+
+        return Task.CompletedTask;
     }
 }

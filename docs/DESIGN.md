@@ -68,6 +68,15 @@ Data flow: `IFC file → IfcModelReader.Read → ElementSnapshot[] → ModelDiff
 | `compose.yml` | PostgreSQL 18 + API + web. `Demo__SeedSamples=true` loads the sample pairs into an empty database (`DemoSeeder`) |
 | `docker.yml` | Builds both images, runs the stack and smoke-tests it through nginx: seeded projects, diff numbers (+1 −4 ~9), change map, CSV, raw file, SignalR negotiate, `application/wasm` MIME type |
 
+## Public demo (M5)
+
+| Piece | Detail |
+|---|---|
+| Hosting | API: Azure App Service F1 (Linux, code deploy). Web: Cloudflare Pages (`VITE_API_URL`). DB: Neon `production` branch. Step by step: `docs/DEPLOY.md` |
+| Deploy | `deploy-api.yml` runs on `workflow_run` after `CI (.NET)` succeeds on `main`, deploys that exact SHA, then smoke-tests `/health`, `/api/info`, seeded projects. Skips itself until the Azure secret/variables exist |
+| Abuse limits | `Demo:WritesPerHour` (ASP.NET Core rate limiter, fixed window per client IP, right-most `X-Forwarded-For`), `Demo:DeleteUploadsAfterHours` (`DemoCleanup`, hourly; samples are flagged `is_sample` and kept), smaller `Uploads:MaxBytes` |
+| UI | `GET /api/info` drives a demo notice; a cold-start hint appears if the first request takes over 3 s |
+
 ## Departures from the original design
 
 | Original | Now | Why |
