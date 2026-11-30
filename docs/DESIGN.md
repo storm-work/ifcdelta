@@ -9,7 +9,7 @@ src/
 ├─ IfcDelta.Core/   pure diff engine + domain records. No dependencies. Fully unit-tested.
 ├─ IfcDelta.Ifc/    IFC → ElementSnapshot (xBIM Essentials, in-memory model only)
 ├─ IfcDelta.Api/    ASP.NET Core 10 Minimal API, EF Core/PostgreSQL, SignalR, BackgroundService
-web/                (M2) React + TypeScript + Vite, That Open / web-ifc viewer
+web/                React 19 + TypeScript + Vite (3D viewer: That Open / web-ifc, next)
 tests/
 ├─ IfcDelta.Core.Tests/   diff rules, tolerances, ordering, edge cases
 ├─ IfcDelta.Ifc.Tests/    parser against hand-made IFC4 fixtures + end-to-end diff
@@ -45,6 +45,18 @@ Data flow: `IFC file → IfcModelReader.Read → ElementSnapshot[] → ModelDiff
 | Ignored keys | Configurable list (e.g. exporter timestamps) |
 | Bad input | Blank or duplicate GlobalIds are reported as warnings; the first occurrence wins |
 | Output | Sorted by change type → class → GlobalId, so results are deterministic |
+
+## Web (web/)
+
+| Area | How it works |
+|---|---|
+| Pages | `/` projects · `/projects/:id` upload (XHR for upload progress), versions with live status, compare form, past comparisons · `/diffs/:id` summary cards, per-class bars, filters, paged table, before/after panel, CSV/JSON export |
+| Server state | TanStack Query. Hooks in `src/api/hooks.ts`; slow polling only while something is still running |
+| Live progress | `useProjectProgress` (SignalR): `Watch(projectId)`, shows percent, invalidates the matching queries on every event; re-watches after reconnect |
+| URL state | Diff filters, page and selected element live in the query string (`?type=Modified&class=IfcDoor&el=…`), so views can be shared |
+| Before/after | Highlighted rows come from the engine's reported changes, not string comparison, so values equal within tolerance are not flagged |
+| API URL | Dev: Vite proxy for `/api` and `/hubs` (no CORS). Production: `VITE_API_URL` at build time; `public/_redirects` gives SPA routing on Cloudflare Pages |
+| Quality | oxlint (warnings fail), `tsc -b` strict, Vitest + Testing Library, `ci-web.yml` |
 
 ## Departures from the original design
 
