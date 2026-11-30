@@ -65,6 +65,9 @@ public sealed record DiffItemDto(
     public static DiffItemDto From(DiffItem i) => new(i.GlobalId, i.ChangeType, i.IfcClass, i.Name, i.Storey, i.MovedBy, i.Changes);
 }
 
+/// <summary>Compact entry for colouring the 3D viewer.</summary>
+public sealed record ChangeMapEntry(string GlobalId, ChangeType ChangeType);
+
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSize, int Total);
 
 public sealed record ElementDto(

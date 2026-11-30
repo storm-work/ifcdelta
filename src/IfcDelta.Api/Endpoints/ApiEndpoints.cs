@@ -41,6 +41,7 @@ public static class ApiEndpoints
         diffs.MapGet("/diffs/{id:guid}", GetDiff).WithName(nameof(GetDiff));
         diffs.MapGet("/diffs/{id:guid}/items", GetDiffItems);
         diffs.MapGet("/diffs/{id:guid}/items/{globalId}", GetDiffItem);
+        diffs.MapGet("/diffs/{id:guid}/changes", GetChangeMap);
         diffs.MapGet("/diffs/{id:guid}/export", ExportDiff);
     }
 
@@ -318,6 +319,21 @@ public static class ApiEndpoints
         s.Replace(@"\", @"\\", StringComparison.Ordinal)
          .Replace("%", @"\%", StringComparison.Ordinal)
          .Replace("_", @"\_", StringComparison.Ordinal);
+
+    /// <summary>Every changed element as (GlobalId, change type), unpaged: the 3D viewer colours the model with it.</summary>
+    internal static async Task<Results<Ok<List<ChangeMapEntry>>, NotFound>> GetChangeMap(Guid id, AppDbContext db, CancellationToken ct)
+    {
+        if (!await db.DiffRuns.AnyAsync(r => r.Id == id, ct))
+        {
+            return TypedResults.NotFound();
+        }
+
+        return TypedResults.Ok(await db.DiffItems.AsNoTracking()
+            .Where(i => i.DiffRunId == id)
+            .OrderBy(i => i.Id)
+            .Select(i => new ChangeMapEntry(i.GlobalId, i.ChangeType))
+            .ToListAsync(ct));
+    }
 
     internal static async Task<Results<Ok<ElementDetailDto>, NotFound>> GetDiffItem(
         Guid id, string globalId, AppDbContext db, CancellationToken ct)

@@ -1,4 +1,4 @@
-import type { DiffItem, DiffRun, DiffSummary, ElementDetail, ItemFilter, Paged, Project, Version } from './types'
+import type { ChangeMapEntry, DiffItem, DiffRun, DiffSummary, ElementDetail, ItemFilter, Paged, Project, Version } from './types'
 
 /** Empty in development (Vite proxies /api and /hubs); the API's URL in production builds. */
 export const apiBase = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
@@ -62,6 +62,7 @@ export const api = {
   getItems: (id: string, filter: ItemFilter) => request<Paged<DiffItem>>(`/api/diffs/${id}/items?${itemQuery(filter)}`),
   getItem: (id: string, globalId: string) =>
     request<ElementDetail>(`/api/diffs/${id}/items/${encodeURIComponent(globalId)}`),
+  getChanges: (id: string) => request<ChangeMapEntry[]>(`/api/diffs/${id}/changes`),
   exportUrl: (id: string, format: 'csv' | 'json') => `${apiBase}/api/diffs/${id}/export?format=${format}`,
 
   /** Multipart upload with progress (fetch cannot report upload progress, XMLHttpRequest can). */

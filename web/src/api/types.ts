@@ -72,6 +72,11 @@ export interface DiffItem {
   changes: FieldChange[]
 }
 
+export interface ChangeMapEntry {
+  globalId: string
+  changeType: ChangeType
+}
+
 export interface Paged<T> {
   items: T[]
   page: number

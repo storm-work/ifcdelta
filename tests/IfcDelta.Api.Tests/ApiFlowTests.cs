@@ -64,6 +64,11 @@ public sealed class ApiFlowTests(ApiFactory factory)
         var page = await ApiFactory.GetJsonAsync<PagedResult<DiffItemDto>>(client, $"/api/diffs/{run.Id}/items?pageSize=2&page=3");
         Assert.Equal((5, 1), (page.Total, page.Items.Count));
 
+        // Unpaged change map for the 3D viewer.
+        var map = await ApiFactory.GetJsonAsync<List<ChangeMapEntry>>(client, $"/api/diffs/{run.Id}/changes");
+        Assert.Equal(5, map.Count);
+        Assert.Contains(new ChangeMapEntry(Id("W4"), ChangeType.Added), map);
+
         // Before/after detail.
         var detail = await ApiFactory.GetJsonAsync<ElementDetailDto>(client, $"/api/diffs/{run.Id}/items/{Id("W1")}");
         Assert.Equal("EI60", detail.Before!.Properties["Pset_WallCommon.FireRating"]);

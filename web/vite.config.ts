@@ -15,6 +15,11 @@ export default defineConfig({
       '/hubs': { target: api, changeOrigin: true, ws: true },
     },
   },
+  build: {
+    // The 3D viewer chunk (three.js + web-ifc) is ~4 MB (~550 kB gzipped). It is lazy-loaded on the
+    // diff page only, so the main bundle stays small.
+    chunkSizeWarningLimit: 4500,
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

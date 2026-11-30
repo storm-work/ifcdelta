@@ -9,7 +9,7 @@ src/
 ├─ IfcDelta.Core/   pure diff engine + domain records. No dependencies. Fully unit-tested.
 ├─ IfcDelta.Ifc/    IFC → ElementSnapshot (xBIM Essentials, in-memory model only)
 ├─ IfcDelta.Api/    ASP.NET Core 10 Minimal API, EF Core/PostgreSQL, SignalR, BackgroundService
-web/                React 19 + TypeScript + Vite (3D viewer: That Open / web-ifc, next)
+web/                React 19 + TypeScript + Vite, 3D viewer on web-ifc + three.js (ADR 0003)
 tests/
 ├─ IfcDelta.Core.Tests/   diff rules, tolerances, ordering, edge cases
 ├─ IfcDelta.Ifc.Tests/    parser against hand-made IFC4 fixtures + end-to-end diff
@@ -56,6 +56,7 @@ Data flow: `IFC file → IfcModelReader.Read → ElementSnapshot[] → ModelDiff
 | URL state | Diff filters, page and selected element live in the query string (`?type=Modified&class=IfcDoor&el=…`), so views can be shared |
 | Before/after | Highlighted rows come from the engine's reported changes, not string comparison, so values equal within tolerance are not flagged |
 | API URL | Dev: Vite proxy for `/api` and `/hubs` (no CORS). Production: `VITE_API_URL` at build time; `public/_redirects` gives SPA routing on Cloudflare Pages |
+| 3D viewer | `src/viewer/`: `loadIfc` (web-ifc, meshes per GlobalId, placements baked in float64 around a shared origin), `DiffScene` (three.js, materials per change type, raycast picking, zoom-to-element, on-demand rendering), `ModelViewer` (React, lazy-loaded). Colours come from `GET /api/diffs/{id}/changes` and the CSS theme tokens. ADR 0003 |
 | Quality | oxlint (warnings fail), `tsc -b` strict, Vitest + Testing Library, `ci-web.yml` |
 
 ## Departures from the original design
@@ -67,6 +68,7 @@ Data flow: `IFC file → IfcModelReader.Read → ElementSnapshot[] → ModelDiff
 | Testcontainers for API integration tests | Postgres **service container in GitHub Actions**; locally a temporary database on the Neon `dev` server | No local Docker on the dev box |
 | `Element.BBoxMin/BBoxMax` | `elements.x/y/z` (placement origin) | Same reason as ADR 0002 |
 | Unique index `(VersionId, GlobalId)` | Non-unique | Bad files can repeat a GlobalId; the engine warns and the first occurrence wins |
+| That Open Components viewer | web-ifc + three.js directly | Smaller and stable API; ADR 0003 |
 | Demo on Azure Container Apps / Fly.io | Cloudflare Pages + Azure App Service F1 + Neon | Free tiers (see `PORTFOLIO_PLAN.md` §3) |
 
 ## Known limitations (M1)

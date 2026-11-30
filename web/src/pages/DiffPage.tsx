@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { useDiff, useDiffItem, useDiffItems, useProject, useVersions } from '../api/hooks'
@@ -11,6 +11,9 @@ import { ElementPanel } from '../components/ElementPanel'
 import { SummaryCards } from '../components/SummaryCards'
 
 const PAGE_SIZE = 50
+
+// three.js + web-ifc (WASM) are large: load them only on this page.
+const ModelViewer = lazy(() => import('../viewer/ModelViewer'))
 
 /** Filters live in the URL, so a filtered view can be shared or bookmarked. */
 function useFilterParams() {
@@ -110,6 +113,16 @@ export function DiffPage() {
 
           <div className={`workspace${selected ? ' with-panel' : ''}`}>
             <div className="main-col">
+              <Suspense fallback={<div className="viewer viewer-placeholder muted">Loading 3D viewer…</div>}>
+                <ModelViewer
+                  diffId={id}
+                  fromVersionId={run.fromVersionId}
+                  toVersionId={run.toVersionId}
+                  selected={selected}
+                  onPick={(g) => update({ el: g }, false)}
+                />
+              </Suspense>
+
               <ClassBreakdown byClass={diff.data.byClass} active={filter.ifcClass} onSelect={(c) => update({ class: c })} />
 
               <div className="filters">
