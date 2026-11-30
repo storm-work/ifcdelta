@@ -2,11 +2,13 @@
 
 > A "git diff" for building models: compare two versions of an IFC model and see exactly what was added, removed or changed.
 
-<!-- ![demo](docs/demo.gif)  (added in M3) -->
+![IfcDelta demo: upload a second IFC version, watch it parse live, compare, then filter the modified elements and inspect a door's fire-rating change in 3D and in the before/after panel](docs/demo.gif)
+
+<sub>Sample model: bim-whale LargeBuilding (MIT), see [samples/SOURCES.md](samples/SOURCES.md). 2-minute captioned walk-through: [docs/demo.mp4](docs/demo.mp4). Both are recorded by a script: [tools/demo-recorder](tools/demo-recorder/).</sub>
 
 [![CI (.NET)](https://github.com/storm-work/IfcDelta/actions/workflows/ci-dotnet.yml/badge.svg)](https://github.com/storm-work/IfcDelta/actions) [![CI (web)](https://github.com/storm-work/IfcDelta/actions/workflows/ci-web.yml/badge.svg)](https://github.com/storm-work/IfcDelta/actions) [![Docker](https://github.com/storm-work/IfcDelta/actions/workflows/docker.yml/badge.svg)](https://github.com/storm-work/IfcDelta/actions)
 
-> 🚧 **Work in progress.** The app is feature-complete for the MVP and runs with `docker compose up`. Demo GIF and video, then a public demo and the AI "ask the diff" chat are next.
+> 🚧 **Work in progress.** The app is feature-complete for the MVP and runs with `docker compose up`. A public demo and the AI "ask the diff" chat are next.
 
 ## Live demo
 🔗 *Link coming soon* · runs on free tiers (Render, Cloudflare Pages, Neon), so the first load after a quiet period can take up to a minute. Two sample projects are preloaded; your own uploads are deleted after 24 h. How it is deployed: [docs/DEPLOY.md](docs/DEPLOY.md).

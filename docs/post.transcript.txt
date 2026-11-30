@@ -1,0 +1,10 @@
+Ever had to answer "what changed between model v1 and v2?" by clicking through two IFC files?
+
+I built IfcDelta, an open-source "git diff" for building models. Upload two IFC versions and it matches every element by GlobalId, then shows what was added, removed or modified, down to a single property value or a 1 mm move, in a filterable table and a colour-coded 3D viewer.
+
+Under the hood: ASP.NET Core 10, EF Core + PostgreSQL, a background worker with live SignalR progress, React + TypeScript, three.js + web-ifc, 100+ automated tests, Docker and GitHub Actions.
+
+🎥 2-minute walk-through below · code: github.com/storm-work/ifcdelta
+Next: a public demo and an AI "ask the diff" chat.
+
+#dotnet #openBIM #IFC #BIM #react

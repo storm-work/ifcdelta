@@ -1,0 +1,13 @@
+{
+  "name": "ifcdelta-demo-recorder",
+  "private": true,
+  "type": "module",
+  "description": "Records the README demo GIF and the demo video by driving the running app with Playwright.",
+  "scripts": {
+    "gif": "node gif.mjs",
+    "video": "node video.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}
