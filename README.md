@@ -8,8 +8,6 @@
 
 [![CI (.NET)](https://github.com/storm-work/IfcDelta/actions/workflows/ci-dotnet.yml/badge.svg)](https://github.com/storm-work/IfcDelta/actions) [![CI (web)](https://github.com/storm-work/IfcDelta/actions/workflows/ci-web.yml/badge.svg)](https://github.com/storm-work/IfcDelta/actions) [![Docker](https://github.com/storm-work/IfcDelta/actions/workflows/docker.yml/badge.svg)](https://github.com/storm-work/IfcDelta/actions)
 
-> 🚧 **Work in progress.** The MVP is live (below) and runs with `docker compose up`. The AI "ask the diff" chat is built and evaluated; switching it on in the public demo is next.
-
 ## Live demo
 🔗 **[ifcdelta.pages.dev](https://ifcdelta.pages.dev)** (API docs: [ifcdelta-api.onrender.com/scalar](https://ifcdelta-api.onrender.com/scalar)) · runs on free tiers (Render, Cloudflare Pages, Neon), so the first load after a quiet period can take up to a minute. Two sample projects are preloaded; your own uploads are deleted after 24 h. How it is deployed: [docs/DEPLOY.md](docs/DEPLOY.md).
 
@@ -139,7 +137,7 @@ More detail: [docs/DESIGN.md](docs/DESIGN.md).
 - Rotation-only changes and grid placements are not reported yet.
 - The 3D viewer parses IFC on the main thread and draws one mesh per geometry: fine for demo-size models, not for very large ones.
 - The AI chat covers what its four tools can look up; anything else is answered with "not in this diff". The free tier allows a few questions a minute.
-- Roadmap: switch the AI chat on in the public demo; viewer performance for large models.
+- Roadmap: viewer performance for large models (web worker, instancing); rotation changes.
 
 ## Sample data
 | Model | Source | Licence |

@@ -38,7 +38,7 @@ New project, not a re-implementation of client or employer work. No client/emplo
 | M1 | Parse (xBIM) + diff engine + tests | ☑ | 30 Nov 2026 |
 | M2 | API (EF Core, background worker, SignalR) + web UI + 3D viewer | ☑ | 30 Nov 2026 |
 | M3 | Dockerfile + compose + CI green + README with GIF + architecture diagram + demo video | ☑ | 30 Nov 2026 |
-| M4 | AI "ask the diff" + eval set | ☐ | |
+| M4 | AI "ask the diff" + eval set | ☑ | 1 Dec 2026 |
 | M5 | Public demo deploy | ☑ | 1 Dec 2026 |
 | CV | CV-A, CV-B, master CV, LinkedIn updated (after M3) | ☑ docs (LinkedIn profile edits: Alex) | 30 Nov 2026 |
 
@@ -61,7 +61,8 @@ New project, not a re-implementation of client or employer work. No client/emplo
 - **Session 4 (1 Dec 2026), M4 step 2 (chat panel) done:** `web/src/components/AskPanel.tsx` + `web/src/lib/answer.ts` (link splitting, history, call text); shown on the diff page when `info.ai`; suggested questions, GlobalId links → select + scroll to viewer, "How I found this", error text + question kept for retry, privacy/limit note. 18 web tests (7 new); lint, typecheck, build clean. Checked in headless Chromium against the local API + Groq: fire-rating question answered with 3 linked doors (1 lookup, 2,577 tokens); link click selects the door in table/panel/3D; phone layout OK.
 - **Session 4 (1 Dec 2026), M4 step 3 (evals) done:** `evals/ask-the-diff.json` (18 questions), runner `tools/IfcDelta.Evals` (HTTP, local only, reusable `Evals: <sample>` projects, TPM pacing, Markdown report), `tests/IfcDelta.Evals.Tests` (13). First run 12/18 found 2 bugs (Groq 400 `tool_use_failed` on schema max → 500; added/removed elements had no properties) → fixed + tests; `find_changes` no-match `hint`; 2 over-strict checks adjusted. Final: **120b 18/18, 20b 17/18** (`evals/results/2026-12-01-*.md`, README table). 126 .NET tests (55 API) + 18 web; format + `-warnaserror` clean. Local dev DB now has 2 `Evals:` projects (reused by later runs).
 - **Session 4 (1 Dec 2026), M4 step 4 in progress:** `GROQ_API_KEY` set in Render + restart → live `/api/info` `ai: true`; live ask (added wall → EI60, linked, 3,440 tokens, CORS OK). **Found: the live website was broken since M5**: Pages `VITE_API_URL` = "https://ifcdelta-api.onrender.com · NODE_VERSION = 22" (DEPLOY.md listed both variables on one row) → every call `ERR_INVALID_URL`. The M5 check grepped the bundle for "onrender" and missed it. Fixed DEPLOY.md (two rows) + `web/vite.config.ts` build guard (bad value fails the build). Alex: fix the Pages variable, retry the deployment.
-- **Next (M4):** step 4 Alex adds `GROQ_API_KEY` in Render (*Environment*; new `sync: false` keys are not prompted for an existing Blueprint), deploy, CV/LinkedIn sync. `.env` still has the unusable new `GEMINI_API_KEY` (harmless).
+- **M4 done (1 Dec 2026):** Pages variable fixed by Alex + redeployed; live bundle API base = Render URL (checked the exact string this time). Headless browser on ifcdelta.pages.dev: fire-rating question → 3 doors linked; link click → table/panel/3D selection. CV sync: master CV (AI bullets + eval numbers), LinkedIn notes (experience + Projects text), FOCUS_KITS A2/B5, registry, Portfolios-IT table; README WIP banner removed.
+- **Next:** Alex applies the LinkedIn text (Projects + experience); optional LinkedIn post about the AI chat; CV-A/CV-B "Key projects" sections still placeholders (write when tailoring). Optional: remove the unusable `GEMINI_API_KEY` line from `.env`. Project is feature-complete; next portfolio project per `PORTFOLIO_PLAN.md` (SpecPilot). `.env` still has the unusable new `GEMINI_API_KEY` (harmless).
 - **Open questions for Alex:** none.
 
 ## Neon set-up (done 30 Nov 2026)
