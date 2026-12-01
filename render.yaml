@@ -24,7 +24,11 @@ services:
         value: "24"
       - key: Uploads__MaxBytes # 20 MB: fits the free instance (512 MB RAM, 0.1 CPU)
         value: "20971520"
+      - key: Demo__AsksPerHour # "ask the diff" questions per client per hour (free Groq tier)
+        value: "20"
       - key: ConnectionStrings__Default # Neon connection string, entered in the dashboard
+        sync: false
+      - key: GROQ_API_KEY # Groq API key for "ask the diff", entered in the dashboard (secret)
         sync: false
       - key: CORS_ORIGINS # the web UI's address, e.g. https://ifcdelta.pages.dev
         sync: false

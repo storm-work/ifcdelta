@@ -20,6 +20,9 @@ public sealed class DemoOptions
 
     /// <summary>Public demo: delete projects that are not samples after this many hours. 0 = keep forever.</summary>
     public int DeleteUploadsAfterHours { get; set; }
+
+    /// <summary>Public demo: "ask the diff" questions allowed per client IP per hour. 0 = unlimited.</summary>
+    public int AsksPerHour { get; set; }
 }
 
 /// <summary>

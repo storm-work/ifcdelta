@@ -1,4 +1,5 @@
 using System.Text.Json;
+using IfcDelta.Api.Ai;
 using IfcDelta.Api.Data;
 using IfcDelta.Api.Processing;
 using IfcDelta.Api.Storage;
@@ -23,6 +24,7 @@ public static class ApiEndpoints
         var api = app.MapGroup("/api");
 
         api.MapGet("/info", GetInfo).WithTags("Info");
+        api.MapAskEndpoint();
 
         var projects = api.MapGroup("/projects").WithTags("Projects");
         projects.MapPost("/", CreateProject).RequireRateLimiting(DemoGuards.WritesPolicy);
@@ -50,7 +52,7 @@ public static class ApiEndpoints
 
     private static ProblemHttpResult Problem(int status, string detail) => TypedResults.Problem(detail, statusCode: status);
 
-    internal static Ok<ApiInfoDto> GetInfo(IOptions<DemoOptions> demo, IOptions<UploadOptions> uploads)
+    internal static Ok<ApiInfoDto> GetInfo(IOptions<DemoOptions> demo, IOptions<UploadOptions> uploads, IAiProviders ai)
     {
         var d = demo.Value;
         return TypedResults.Ok(new ApiInfoDto(
@@ -59,7 +61,9 @@ public static class ApiEndpoints
             d.WritesPerHour > 0 ? d.WritesPerHour : null,
             (int)(uploads.Value.MaxBytes / (1024 * 1024)),
             // Set by Render (and could be by any host): lets the deploy workflow confirm which commit is live.
-            Environment.GetEnvironmentVariable("RENDER_GIT_COMMIT") ?? Environment.GetEnvironmentVariable("SOURCE_COMMIT")));
+            Environment.GetEnvironmentVariable("RENDER_GIT_COMMIT") ?? Environment.GetEnvironmentVariable("SOURCE_COMMIT"),
+            ai.All.Count > 0,
+            d.AsksPerHour > 0 ? d.AsksPerHour : null));
     }
 
     // ---------------- Projects ----------------

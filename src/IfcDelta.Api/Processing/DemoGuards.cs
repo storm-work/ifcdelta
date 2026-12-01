@@ -17,32 +17,27 @@ public static class DemoGuards
 {
     public const string WritesPolicy = "writes";
 
+    public const string AsksPolicy = "asks";
+
     public static IServiceCollection AddDemoGuards(this IServiceCollection services)
     {
         services.AddRateLimiter(o =>
         {
-            o.AddPolicy(WritesPolicy, ctx =>
-            {
-                var limit = ctx.RequestServices.GetRequiredService<IOptions<DemoOptions>>().Value.WritesPerHour;
-                return limit <= 0
-                    ? RateLimitPartition.GetNoLimiter("unlimited")
-                    : RateLimitPartition.GetFixedWindowLimiter(ClientKey(ctx), _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = limit,
-                        Window = TimeSpan.FromHours(1),
-                        QueueLimit = 0,
-                    });
-            });
+            o.AddPolicy(WritesPolicy, ctx => PerClientPerHour(ctx, ctx.RequestServices.GetRequiredService<IOptions<DemoOptions>>().Value.WritesPerHour));
+            o.AddPolicy(AsksPolicy, ctx => PerClientPerHour(ctx, ctx.RequestServices.GetRequiredService<IOptions<DemoOptions>>().Value.AsksPerHour));
             o.OnRejected = async (context, ct) =>
             {
-                var limit = context.HttpContext.RequestServices.GetRequiredService<IOptions<DemoOptions>>().Value.WritesPerHour;
+                var demo = context.HttpContext.RequestServices.GetRequiredService<IOptions<DemoOptions>>().Value;
+                var isAsk = context.HttpContext.Request.Path.Value?.EndsWith("/ask", StringComparison.Ordinal) == true;
                 context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
                 await context.HttpContext.Response.WriteAsJsonAsync(
                     new ProblemDetails
                     {
                         Status = StatusCodes.Status429TooManyRequests,
                         Title = "Too many requests",
-                        Detail = $"The public demo allows {limit} uploads, projects or comparisons per hour. Please try again later.",
+                        Detail = isAsk
+                            ? $"The public demo allows {demo.AsksPerHour} AI questions per hour. Please try again later."
+                            : $"The public demo allows {demo.WritesPerHour} uploads, projects or comparisons per hour. Please try again later.",
                     },
                     ct);
             };
@@ -50,6 +45,16 @@ public static class DemoGuards
         services.AddHostedService<DemoCleanup>();
         return services;
     }
+
+    private static RateLimitPartition<string> PerClientPerHour(HttpContext ctx, int limit) =>
+        limit <= 0
+            ? RateLimitPartition.GetNoLimiter("unlimited")
+            : RateLimitPartition.GetFixedWindowLimiter(ClientKey(ctx), _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = limit,
+                Window = TimeSpan.FromHours(1),
+                QueueLimit = 0,
+            });
 
     /// <summary>
     /// The client's IP. Behind Azure App Service / nginx the real address is the right-most X-Forwarded-For entry

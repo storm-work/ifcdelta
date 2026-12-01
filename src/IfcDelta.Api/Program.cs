@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using IfcDelta.Api.Ai;
 using IfcDelta.Api.Data;
 using IfcDelta.Api.Endpoints;
 using IfcDelta.Api.Processing;
@@ -58,6 +59,12 @@ services.AddHostedService<DemoSeeder>();
 services.AddDemoGuards();
 services.AddSingleton<IProgressNotifier, SignalRProgressNotifier>();
 services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+// ---------- AI: "ask the diff" (ADR 0004) ----------
+services.Configure<AiOptions>(builder.Configuration.GetSection(AiOptions.Section));
+services.AddSingleton<IAiProviders, ConfiguredAiProviders>();
+services.AddSingleton<AskService>();
+services.AddSingleton<AskQuota>();
 
 // ---------- HTTP ----------
 services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));

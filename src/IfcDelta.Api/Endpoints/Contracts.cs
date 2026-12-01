@@ -18,7 +18,10 @@ public sealed record ProjectDto(Guid Id, string Name, DateTimeOffset CreatedAt, 
 /// <param name="WritesPerHour">Uploads/projects/diffs allowed per client per hour; null = unlimited.</param>
 /// <param name="MaxUploadMb">Largest accepted IFC file.</param>
 /// <param name="Commit">Git commit of the running build, when the host provides it.</param>
-public sealed record ApiInfoDto(bool Demo, int? UploadRetentionHours, int? WritesPerHour, int MaxUploadMb, string? Commit = null);
+/// <param name="Ai">True when "ask the diff" has at least one AI provider configured.</param>
+/// <param name="AsksPerHour">AI questions allowed per client per hour; null = unlimited.</param>
+public sealed record ApiInfoDto(
+    bool Demo, int? UploadRetentionHours, int? WritesPerHour, int MaxUploadMb, string? Commit = null, bool Ai = false, int? AsksPerHour = null);
 
 public sealed record VersionDto(
     Guid Id,

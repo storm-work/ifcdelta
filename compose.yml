@@ -26,7 +26,7 @@ services:
     environment:
       ConnectionStrings__Default: Host=db;Database=ifcdelta;Username=ifcdelta;Password=ifcdelta
       Demo__SeedSamples: "true"
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-} # optional: enables "ask the diff"
     volumes:
       - uploads:/app/data
     ports:

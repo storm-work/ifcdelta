@@ -2,10 +2,14 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using IfcDelta.Api.Ai;
 using IfcDelta.Api.Data;
 using IfcDelta.Api.Endpoints;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace IfcDelta.Api.Tests.Infrastructure;
 
@@ -16,6 +20,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         Converters = { new JsonStringEnumConverter() },
     };
+
+    /// <summary>The AI providers the app uses: none unless a test calls <see cref="FakeAiProviders.Use"/>. No real model is ever called.</summary>
+    public FakeAiProviders Ai { get; } = new();
 
     private readonly string _database = $"ifcdelta_test_{Guid.NewGuid():N}"[..30];
     private readonly string _storage = Path.Combine(Path.GetTempPath(), "ifcdelta-tests", Guid.NewGuid().ToString("N"));
@@ -54,6 +61,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // The demo seeder loads samples/ into the (empty) test database at start-up; DemoSeederTests checks it.
         builder.UseSetting("Demo:SeedSamples", "true");
         builder.UseSetting("Demo:SamplesPath", Path.Combine(AppContext.BaseDirectory, "Samples"));
+
+        builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<IAiProviders>(Ai)));
     }
 
     // ---------- helpers used by the tests ----------
