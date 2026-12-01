@@ -11,7 +11,7 @@
 > 🚧 **Work in progress.** The app is feature-complete for the MVP and runs with `docker compose up`. A public demo and the AI "ask the diff" chat are next.
 
 ## Live demo
-🔗 *Link coming soon* · runs on free tiers (Render, Cloudflare Pages, Neon), so the first load after a quiet period can take up to a minute. Two sample projects are preloaded; your own uploads are deleted after 24 h. How it is deployed: [docs/DEPLOY.md](docs/DEPLOY.md).
+🔗 **[ifcdelta.pages.dev](https://ifcdelta.pages.dev)** (API docs: [ifcdelta-api.onrender.com/scalar](https://ifcdelta-api.onrender.com/scalar)) · runs on free tiers (Render, Cloudflare Pages, Neon), so the first load after a quiet period can take up to a minute. Two sample projects are preloaded; your own uploads are deleted after 24 h. How it is deployed: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## The problem
 Building models are re-issued every week. Architects, engineers and contractors need to know **what changed** between v1 and v2: which doors got a new fire rating, which walls moved, what was deleted. Today that means manual checking or expensive commercial tools. IFC (the open BIM standard) already gives every element a persistent GlobalId, so a precise, Git-style diff is possible.

@@ -25,7 +25,7 @@ If the name is taken, Cloudflare adds a suffix: use the address it shows you in 
 2. It asks for the two `sync: false` values:
    - `ConnectionStrings__Default` = the Neon string from step 1
    - `CORS_ORIGINS` = the web address from step 2 (no trailing slash)
-3. *Apply*. The first build and deploy start immediately (about 5–10 minutes on the free plan).
+3. *Apply*. If the page says "A Blueprint file was found, but there were a few issues" without listing any, click *Retry*. The first build and deploy start immediately (about 5–10 minutes on the free plan).
 4. Open the service → *Settings*:
    - copy the service URL (`https://ifcdelta-api….onrender.com`)
    - under *Deploy Hook*, copy the hook URL (it is a secret: anyone with it can trigger deploys)
@@ -41,7 +41,7 @@ Repo → *Settings → Secrets and variables → Actions*:
 From now on every green push to `main` is deployed. To deploy right away: *Actions → Deploy API (Render) → Run workflow*.
 
 ## 5. Web UI (Cloudflare Pages)
-*Workers & Pages → Create → Pages → Connect to Git* → this repository, then:
+*Workers & Pages → Create application*. Cloudflare shows the **Workers** flow first (with a *Deploy command*): don't use it. Scroll to the bottom, click **"Looking to deploy Pages? Get started"** → *Import an existing Git repository* → this repository, then:
 
 | Setting | Value |
 |---|---|

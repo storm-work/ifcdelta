@@ -14,6 +14,19 @@ export const API = process.env.API_URL ?? 'http://localhost:5297'
 export const V1 = join(root, 'samples/large-building/LargeBuilding-v1.ifc')
 export const V2 = join(root, 'samples/large-building/LargeBuilding-v2.ifc')
 export const VIEW = { width: 1280, height: 800 }
+
+// Gate: every run writes a project to the API's database, so only local URLs are allowed by default.
+// Recording against a deployed API (e.g. the public demo) needs an explicit RECORD_ALLOW_REMOTE=1.
+const isLocal = (url) => ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname)
+if (process.env.RECORD_ALLOW_REMOTE !== '1') {
+  for (const [name, url] of [['WEB_URL', WEB], ['API_URL', API]]) {
+    if (!isLocal(url)) {
+      console.error(`demo-recorder: ${name}=${url} is not local. Each run creates a project in that API's database.`)
+      console.error('Record against a local API on the dev database, or set RECORD_ALLOW_REMOTE=1 if you really mean it.')
+      process.exit(1)
+    }
+  }
+}
 const WORK = join(here, 'out')
 
 const chrome =

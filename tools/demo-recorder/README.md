@@ -16,6 +16,8 @@ Overrides: `WEB_URL`, `API_URL`, `CHROME` (path to chrome.exe), `FFMPEG` (path t
 
 ## Notes
 - Each run creates one project, *Office building (LargeBuilding sample)*, in the database the API uses (there is no delete endpoint). Record against `dev`, not `production`.
+- **Gate:** the scripts refuse to start unless `WEB_URL` and `API_URL` point at `localhost`, so they can't write to the public demo by accident. Set `RECORD_ALLOW_REMOTE=1` to override.
+- Nothing runs the recorder automatically: it is excluded from the API image (`.dockerignore` drops `tools/`), Cloudflare Pages only builds `web/`, and no workflow calls it. It runs only when someone types `npm run gif` / `npm run video` here.
 - WebGL runs on SwiftShader (software), so it works headless with no GPU.
 - Waits the viewer should not sit through (page loads, parsing, 3D load) collapse to ~0.6 s each.
 - Headless video has no cursor, so the scripts draw one (with a click ripple) and a caption bar (`lib.mjs`).

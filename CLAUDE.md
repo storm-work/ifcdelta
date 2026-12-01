@@ -39,7 +39,7 @@ New project, not a re-implementation of client or employer work. No client/emplo
 | M2 | API (EF Core, background worker, SignalR) + web UI + 3D viewer | ☑ | 30 Nov 2026 |
 | M3 | Dockerfile + compose + CI green + README with GIF + architecture diagram + demo video | ☑ | 30 Nov 2026 |
 | M4 | AI "ask the diff" + eval set | ☐ | |
-| M5 | Public demo deploy | ☐ | |
+| M5 | Public demo deploy | ☑ | 1 Dec 2026 |
 | CV | CV-A, CV-B, master CV, LinkedIn updated (after M3) | ☑ docs (LinkedIn profile edits: Alex) | 30 Nov 2026 |
 
 ## Status / next steps *(update at the end of every session)*
@@ -55,6 +55,8 @@ New project, not a re-implementation of client or employer work. No client/emplo
 - **Session 2, M5 prep:** public-demo guards: `Demo:WritesPerHour` (rate limiter, per IP), `Demo:DeleteUploadsAfterHours` (`DemoCleanup`, keeps `is_sample` projects; migration `AddProjectIsSample`), `GET /api/info` → UI demo notice, cold-start hint, sample badge. Samples now ship in `dotnet publish` output. `deploy-api.yml` (workflow_run after CI (.NET), publish-profile deploy, smoke test; self-skips until configured). Step-by-step `docs/DEPLOY.md`. 93 .NET + 11 web tests pass.
 - **Session 2, switch to Render:** Azure free offer not available to Alex → API hosted on **Render** (free Docker web service, Frankfurt) via `render.yaml`. Render's disk is ephemeral → new `DbFileStore` (`Storage:Provider=Database`, table `stored_files`, migration `AddStoredFiles`); integration tests now run with the Database store. `deploy-api.yml` rewritten: after CI (.NET) passes, waits for Docker on the same SHA, calls the Render deploy hook `?ref=<sha>`, waits for `/api/info.commit` (`RENDER_GIT_COMMIT`) = SHA, smoke-tests. `docs/DEPLOY.md` rewritten. 95 .NET + 11 web tests pass.
 - **Next (M5, Alex does the clicks, follow `docs/DEPLOY.md`):** Neon `production` string → choose Pages name → Render Blueprint (enter `ConnectionStrings__Default`, `CORS_ORIGINS`) → GitHub secret `RENDER_DEPLOY_HOOK_URL` + variable `API_URL` → Cloudflare Pages → put the live link in README, LinkedIn, CVs.
+- **Session 4 (1 Dec 2026), M5 done:** live at **https://ifcdelta.pages.dev** (Cloudflare Pages, project `ifcdelta`) + **https://ifcdelta-api.onrender.com** (Render Blueprint `ifcdelta`, service `ifcdelta-api`, free, Frankfurt) on Neon `production`. Checked from here: health, `/api/info` (demo, commit 8059c74), both samples seeded with the ready diff (+1 −4 ~9), CORS + SignalR negotiate for the Pages origin, deep links, bundle points at the Render API. Render's Blueprint UI first showed "a few issues" with no details (file passes Render's JSON schema); retrying got the Blueprint through. Cloudflare now hides Pages: *Create application → "Looking to deploy Pages? Get started"* (noted in DEPLOY.md). `tools/demo-recorder` now refuses non-localhost URLs unless `RECORD_ALLOW_REMOTE=1`. Live link added to README, master CV, LinkedIn notes.
+- **Next:** Alex runs *Actions → Deploy API (Render)* once to confirm the hook; a browser check of the live site; LinkedIn: add the live link to Featured/Projects. Then M4 AI "ask the diff" (needs an OpenAI key).
 - **Open questions for Alex:** none.
 
 ## Neon set-up (done 30 Nov 2026)
