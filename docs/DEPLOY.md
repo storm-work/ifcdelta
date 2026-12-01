@@ -50,8 +50,13 @@ From now on every green push to `main` is deployed. To deploy right away: *Actio
 | Root directory | `web` |
 | Build command | `npm run build` |
 | Build output directory | `dist` |
-| Environment variables | `VITE_API_URL` = the `API_URL` above · `NODE_VERSION` = `22` |
+| Environment variable 1 | name `VITE_API_URL`, value: the `API_URL` above only, e.g. `https://ifcdelta-api.onrender.com` |
+| Environment variable 2 | name `NODE_VERSION`, value `22` |
 | Build watch paths (optional) | include `web/*` |
+
+These are **two separate variables**. A wrong `VITE_API_URL` (e.g. both pasted into one value) now fails the build with
+a clear message; before that check it built a site whose every API call failed with `ERR_INVALID_URL`.
+After changing a variable, run *Deployments → Retry deployment*: Vite bakes it in at build time.
 
 `web/public/_redirects` makes deep links such as `/diffs/<id>` work. If the final `*.pages.dev` address differs
 from step 2, update `CORS_ORIGINS` in the Render dashboard (*Environment*).

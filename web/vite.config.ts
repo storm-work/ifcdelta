@@ -6,6 +6,13 @@ import { defineConfig } from 'vite'
 // dev server proxies /api and /hubs to it, so the browser sees one origin and needs no CORS.
 const api = process.env.API_PROXY_TARGET ?? 'http://localhost:5297'
 
+// VITE_API_URL is baked into the production bundle. Fail the build on a bad value instead of shipping a site
+// whose every request fails (it happened: two Cloudflare Pages variables pasted into one value).
+const apiUrl = process.env.VITE_API_URL
+if (apiUrl && !/^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(apiUrl)) {
+  throw new Error(`VITE_API_URL must be a plain http(s) URL such as https://example.onrender.com, got: "${apiUrl}"`)
+}
+
 export default defineConfig({
   plugins: [react()],
   server: {
