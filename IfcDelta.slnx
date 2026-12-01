@@ -7,9 +7,11 @@
   <Folder Name="/tests/">
     <Project Path="tests/IfcDelta.Api.Tests/IfcDelta.Api.Tests.csproj" />
     <Project Path="tests/IfcDelta.Core.Tests/IfcDelta.Core.Tests.csproj" />
+    <Project Path="tests/IfcDelta.Evals.Tests/IfcDelta.Evals.Tests.csproj" />
     <Project Path="tests/IfcDelta.Ifc.Tests/IfcDelta.Ifc.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/IfcDelta.Evals/IfcDelta.Evals.csproj" />
     <Project Path="tools/IfcDelta.SampleMaker/IfcDelta.SampleMaker.csproj" />
   </Folder>
 </Solution>

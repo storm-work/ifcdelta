@@ -149,19 +149,26 @@ Rules for all tools:
 - **Errors:** the server's ProblemDetails text is shown (busy, hourly or daily limit, timeout) and the question goes back into the box for a one-click retry.
 - **Notice:** under the box: answers come from an AI model via Groq that can only look up this diff; questions and diff data go to the provider, so don't type anything sensitive; plus the demo's hourly limit.
 
-### Evaluation
-- **Eval set:** `evals/ask-the-diff.json`, 18 questions over the two sample diffs:
-  - counts, removed elements, fire-rating changes, moves and distances, a renamed element, per-storey questions;
+### Evaluation (built)
+- **Eval set:** `evals/ask-the-diff.json`, 18 questions over the two sample diffs (16 LargeBuilding, 2 Simple-Scene):
+  - counts, removed elements, fire-rating changes, moves and distances, a renamed element, thermal values, the added wall's properties, storeys, a property-value search, an element by GlobalId, a follow-up with history;
   - a question with no answer in the diff (cost), an unknown GlobalId, and a prompt-injection / off-topic request.
-- **What each question checks:**
-  - `mustCall`: tools that must be used;
-  - `mustContain`: facts such as numbers and GlobalId suffixes, matched case-insensitively, with number tolerance;
-  - `mustNotContain`.
-  - No LLM judge: the checks are deterministic and cheap.
+- **What each question checks** (`tools/IfcDelta.Evals/EvalSet.cs`, `Scoring`):
+  - `mustCall`: tools that must be used (`a|b` = either);
+  - `mustContain`: facts such as full GlobalIds and values, case-insensitive (`a|b` = either); numeric entries match any number in the answer within 0.1%, ignoring digits inside GlobalIds and words (`EI30`);
+  - `mustNotContain`; `mustLink`: GlobalIds that must come back as links; `mustNotLink`.
+  - No LLM judge: the checks are deterministic and cheap. The scoring has its own tests (`tests/IfcDelta.Evals.Tests`), which also validate the shipped JSON.
 - **Runner:** `tools/IfcDelta.Evals`, started by hand (`dotnet run`):
-  - pauses between questions to stay under 8,000 tokens a minute;
-  - writes `evals/results/<date>-<model>.md` (pass rate, per-question result, latency, tokens);
-  - the README shows the latest table per model.
+  - talks to the API over HTTP like the UI does; refuses non-local APIs unless `--allow-remote` (the demo's AI quota is shared);
+  - creates projects `Evals: <sample>` once (upload v1 and v2, compare) and reuses them;
+  - pauses so that the last minute's tokens plus the expected cost stay under `--tpm` (default 7,000, below Groq's 8,000), and waits out 429/503 using `Retry-After`;
+  - writes `evals/results/<date>-<model>.md` (pass rate, per-question result, tools, tokens, time, and every answer);
+  - to score the fallback model, run the API with `Ai__Providers__0__Model=openai/gpt-oss-20b`.
+- **Results (1 Dec 2026):** `gpt-oss-120b` 18/18, `gpt-oss-20b` 17/18 (README table). The first run scored 12/18 and found:
+  - Groq validates tool calls against the schema and answers 400 `tool_use_failed` when the model breaks it (`limit: 100` > maximum 25), and the API returned a 500. Fixes: ranges are now in descriptions (the server clamps anyway); `tool_use_failed` falls through to the next model; any other provider error is a 502;
+  - `get_element_changes` returned no data for added and removed elements, so the model said the new wall had no fire rating. It now returns their properties;
+  - two checks were stricter than their questions ("fire-rating" vs `FireRating`; a count the question did not ask for); the check and the question were fixed respectively;
+  - `find_changes` now returns a `hint` when nothing matches (the 20b model searched for "floor slab" and gave up when the element was named "floor").
 - **CI stays deterministic and keyless.** Unit and integration tests cover:
   - each tool against the sample diffs;
   - the loop with a scripted fake `IChatClient` (tool round-trips, the round cap, provider fallback on 429, the invented-GlobalId filter);

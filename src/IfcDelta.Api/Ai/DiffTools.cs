@@ -50,12 +50,12 @@ public sealed class DiffTools(AppDbContext db, DiffRun run)
             """{ "type": "object", "properties": {} }"""),
         Declare("find_changes",
             "List changed elements matching all given filters (each optional), in report order. Returns the total and a page of items with their changed field names; with changedField, also those fields' before/after values.",
-            $$"""{ "type": "object", "properties": { {{Filters}}, "limit": { "type": "integer", "minimum": 1, "maximum": 25 }, "offset": { "type": "integer", "minimum": 0 } } }"""),
+            $$"""{ "type": "object", "properties": { {{Filters}}, "limit": { "type": "integer", "description": "Page size, 1-25 (default 10; larger values are capped)." }, "offset": { "type": "integer", "description": "Items to skip, for the next page." } } }"""),
         Declare("count_changes",
             "Count changed elements matching the filters, grouped by changeType, ifcClass, storey or changedField (largest groups first).",
             $$"""{ "type": "object", "properties": { "groupBy": { "type": "string", "enum": ["changeType", "ifcClass", "storey", "changedField"] }, {{Filters}} }, "required": ["groupBy"] }"""),
         Declare("get_element_changes",
-            "One changed element in detail: every changed field with its value before and after, and its location (metres) in both versions.",
+            "One changed element in detail: every changed field with its value before and after, and its location (metres) in both versions. For an added or removed element, also all its properties (as in the version where it exists).",
             """{ "type": "object", "properties": { "globalId": { "type": "string", "description": "Exact GlobalId (22 characters)." } }, "required": ["globalId"] }"""),
     ];
 
@@ -139,6 +139,7 @@ public sealed class DiffTools(AppDbContext db, DiffRun run)
                 offset,
                 items = page.Select(i => Brief(i, filter.ChangedField)),
                 truncated = truncated || offset + page.Count < items.Count ? true : (bool?)null,
+                hint = items.Count == 0 ? NoMatchHint(filter) : null,
             });
             if (json.Length <= MaxResultChars || page.Count <= 1)
             {
@@ -150,6 +151,31 @@ public sealed class DiffTools(AppDbContext db, DiffRun run)
         }
 
         return new ToolOutcome(json, $"{items.Count} match(es), showing {page.Count}", page.ConvertAll(i => i.GlobalId));
+    }
+
+    /// <summary>
+    /// Nudges the model to widen a search that found nothing instead of answering "no changes" (seen in the evals:
+    /// a search for the text "floor slab" missed the element named "floor").
+    /// </summary>
+    internal static string? NoMatchHint(ChangeFilter f)
+    {
+        var tips = new List<string>();
+        if (f.Text is not null)
+        {
+            tips.Add("text matches the element name or GlobalId only: try one shorter word, or drop text and filter by ifcClass");
+        }
+
+        if (f.Property is not null || f.Value is not null || f.ChangedField is not null)
+        {
+            tips.Add("try a shorter property name or value");
+        }
+
+        if (f.Storey is not null)
+        {
+            tips.Add("storey must match a name from get_diff_summary exactly");
+        }
+
+        return tips.Count == 0 ? null : "No matches. Before saying nothing changed: " + string.Join("; ", tips) + ".";
     }
 
     private async Task<ToolOutcome> CountAsync(ToolArgs args, CancellationToken ct)
@@ -189,7 +215,7 @@ public sealed class DiffTools(AppDbContext db, DiffRun run)
         var elements = await db.Elements.AsNoTracking()
             .Where(e => (e.VersionId == run.FromVersionId || e.VersionId == run.ToVersionId) && e.GlobalId == globalId)
             .OrderBy(e => e.Id)
-            .Select(e => new { e.VersionId, e.IfcClass, e.Name, e.X, e.Y, e.Z })
+            .Select(e => new { e.VersionId, e.IfcClass, e.Name, e.X, e.Y, e.Z, e.Properties })
             .ToListAsync(ct);
 
         if (item is null)
@@ -211,8 +237,21 @@ public sealed class DiffTools(AppDbContext db, DiffRun run)
             after = Clip(c.After, 100),
         }).ToList();
 
+        // Added and removed elements have no field changes: show what they are, so "what fire rating does the new wall have?" works.
+        var stateVersion = item.ChangeType switch
+        {
+            ChangeType.Added => run.ToVersionId,
+            ChangeType.Removed => run.FromVersionId,
+            _ => (Guid?)null,
+        };
+        var properties = (elements.FirstOrDefault(e => e.VersionId == stateVersion)?.Properties ?? [])
+            .OrderBy(p => p.Key, StringComparer.Ordinal)
+            .Select(p => new { field = p.Key, value = Clip(p.Value, 60) })
+            .ToList();
+
         string json;
         var shown = changes.Count;
+        var shownProperties = properties.Count;
         while (true)
         {
             json = Serialize(new
@@ -226,22 +265,33 @@ public sealed class DiffTools(AppDbContext db, DiffRun run)
                 locationBeforeM = Location(run.FromVersionId),
                 locationAfterM = Location(run.ToVersionId),
                 changes = changes.Take(shown),
-                truncated = shown < changes.Count ? true : (bool?)null,
+                properties = stateVersion is null ? null : properties.Take(shownProperties),
+                truncated = shown < changes.Count || shownProperties < properties.Count ? true : (bool?)null,
             });
-            if (json.Length <= MaxResultChars || shown <= 1)
+            if (json.Length <= MaxResultChars || (shown <= 1 && shownProperties <= 1))
             {
                 break;
             }
 
-            shown /= 2;
+            if (shownProperties > 1)
+            {
+                shownProperties /= 2;
+            }
+            else
+            {
+                shown /= 2;
+            }
         }
 
-        return new ToolOutcome(json, $"{item.GlobalId}: {item.ChangeType}, {changes.Count} field change(s)", [item.GlobalId]);
+        var summary = stateVersion is null
+            ? $"{item.GlobalId}: {item.ChangeType}, {changes.Count} field change(s)"
+            : $"{item.GlobalId}: {item.ChangeType}, {properties.Count} propert{(properties.Count == 1 ? "y" : "ies")}";
+        return new ToolOutcome(json, summary, [item.GlobalId]);
     }
 
     // ---------- shared query ----------
 
-    private sealed record ChangeFilter(
+    internal sealed record ChangeFilter(
         ChangeType? Type, string? IfcClass, string? Storey, string? Text, string? ChangedField, string? Property, string? Value)
     {
         public static ChangeFilter From(ToolArgs a)

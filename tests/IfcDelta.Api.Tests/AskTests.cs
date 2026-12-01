@@ -76,6 +76,12 @@ public sealed class AskTests(ApiFactory factory)
         var change = window.GetProperty("changes").EnumerateArray().Single(c => c.GetProperty("field").GetString()!.Contains("ThermalTransmittance", StringComparison.Ordinal));
         Assert.Equal("1.1", change.GetProperty("after").GetString());
         Assert.Equal(3, window.GetProperty("locationAfterM").GetArrayLength());
+        Assert.False(window.TryGetProperty("properties", out _)); // modified: the changes say it all
+
+        // Added: no field changes, so its properties are shown (found by the eval set: "what fire rating does the new wall have?").
+        var added = await ToolAsync("get_element_changes", new() { ["globalId"] = "1IfcDeltaAddedWall0001" });
+        Assert.Contains(added.GetProperty("properties").EnumerateArray(),
+            p => p.GetProperty("field").GetString() == "Pset_WallCommon.FireRating" && p.GetProperty("value").GetString() == "EI60");
 
         var (run, db, scope) = await SampleRunAsync();
         using (scope)
@@ -255,6 +261,28 @@ public sealed class AskTests(ApiFactory factory)
         Assert.False(AskService.IsTransient(new HttpRequestException("x", null, HttpStatusCode.Unauthorized), CancellationToken.None));
         Assert.False(AskService.IsTransient(new InvalidOperationException(), CancellationToken.None));
         Assert.False(AskService.IsTransient(new OperationCanceledException(), new CancellationToken(canceled: true)));
+        Assert.True(AskService.IsRejectedToolCall(400, "HTTP 400 (invalid_request_error: tool_use_failed)"));
+        Assert.False(AskService.IsRejectedToolCall(400, "HTTP 400 (invalid_request_error: context_length_exceeded)"));
+    }
+
+    [DbFact]
+    public async Task An_empty_search_hints_how_to_widen_it()
+    {
+        var none = await ToolAsync("find_changes", new() { ["ifcClass"] = "IfcDoor", ["text"] = "no such door name" });
+
+        Assert.Equal(0, none.GetProperty("total").GetInt32());
+        Assert.Contains("shorter word", none.GetProperty("hint").GetString(), StringComparison.Ordinal);
+        Assert.False((await ToolAsync("find_changes", new() { ["ifcClass"] = "IfcDoor" })).TryGetProperty("hint", out _));
+    }
+
+    [DbFact]
+    public async Task Provider_errors_become_502_not_500()
+    {
+        using var ai = factory.Ai.Use(new FakeChatClient().ThenThrow(new HttpRequestException("bad key", null, HttpStatusCode.Unauthorized)));
+
+        var (response, _) = await AskAsync("Hello?");
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
     }
 
     // ---------- helpers ----------

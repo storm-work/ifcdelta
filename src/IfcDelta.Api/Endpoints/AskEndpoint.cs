@@ -1,3 +1,4 @@
+using System.ClientModel;
 using System.Globalization;
 using IfcDelta.Api.Ai;
 using IfcDelta.Api.Data;
@@ -29,6 +30,7 @@ public static class AskEndpoint
         IAiProviders providers,
         IOptions<AiOptions> options,
         HttpContext http,
+        ILogger<AskService> logger,
         CancellationToken ct)
     {
         var o = options.Value;
@@ -84,6 +86,12 @@ public static class AskEndpoint
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             return Busy(http, 30, "The AI assistant took too long to answer. Please try again.");
+        }
+        catch (Exception ex) when (ex is ClientResultException or HttpRequestException)
+        {
+            // e.g. a bad key or a request the provider refuses: our side is fine, so not a 500.
+            logger.LogError(ex, "Ask: the AI provider returned an error");
+            return Problem(502, "The AI provider returned an error. Please try again later.");
         }
     }
 

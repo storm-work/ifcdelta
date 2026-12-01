@@ -149,11 +149,18 @@ public sealed partial class AskService(IAiProviders providers, IOptions<AiOption
 
     internal static bool IsTransient(Exception ex, CancellationToken ct) => ex switch
     {
-        ClientResultException c => c.Status is 0 or 408 or 429 or >= 500,
+        ClientResultException c => c.Status is 0 or 408 or 429 or >= 500 || IsRejectedToolCall(c.Status, c.Message),
         HttpRequestException h => h.StatusCode is null or HttpStatusCode.TooManyRequests or HttpStatusCode.RequestTimeout or >= HttpStatusCode.InternalServerError,
         OperationCanceledException => !ct.IsCancellationRequested, // the client's network timeout, not ours
         _ => false,
     };
+
+    /// <summary>
+    /// Groq checks the model's tool call against the schema and answers 400 <c>tool_use_failed</c> when it doesn't fit.
+    /// That is the model's mistake, not ours: another try (the next model) usually gets it right.
+    /// </summary>
+    internal static bool IsRejectedToolCall(int status, string message) =>
+        status == 400 && message.Contains("tool_use_failed", StringComparison.Ordinal);
 
     // IFC GlobalIds: 22 characters of the base-64 alphabet 0-9 A-Z a-z _ $
     [GeneratedRegex(@"(?<![0-9A-Za-z_$])[0-9A-Za-z_$]{22}(?![0-9A-Za-z_$])")]
