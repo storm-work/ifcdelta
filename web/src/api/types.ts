@@ -20,6 +20,9 @@ export interface ApiInfo {
   writesPerHour: number | null
   maxUploadMb: number
   commit: string | null
+  /** True when an AI provider is configured ("ask the diff"). */
+  ai: boolean
+  asksPerHour: number | null
 }
 
 export interface Version {
@@ -134,3 +137,26 @@ export interface ItemFilter {
 
 /** Storey filter value for elements without a storey (matches ApiEndpoints.NoStorey). */
 export const NO_STOREY = '(none)'
+
+// ---------- AI: ask the diff (POST /api/diffs/{id}/ask) ----------
+
+export interface AskTurn {
+  role: 'user' | 'assistant'
+  text: string
+}
+
+export interface AskToolCall {
+  name: string
+  /** JSON of the arguments the model passed. */
+  arguments: string
+  summary: string
+}
+
+export interface AskResponse {
+  answer: string
+  /** GlobalIds in the answer that the tools really returned (safe to link). */
+  elements: string[]
+  tools: AskToolCall[]
+  model: string
+  tokens: number | null
+}

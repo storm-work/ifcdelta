@@ -1,4 +1,4 @@
-import type { ApiInfo, ChangeMapEntry, DiffItem, DiffRun, DiffSummary, ElementDetail, ItemFilter, Paged, Project, Version } from './types'
+import type { ApiInfo, AskResponse, AskTurn, ChangeMapEntry, DiffItem, DiffRun, DiffSummary, ElementDetail, ItemFilter, Paged, Project, Version } from './types'
 
 /** Empty in development (Vite proxies /api and /hubs); the API's URL in production builds. */
 export const apiBase = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
@@ -65,6 +65,8 @@ export const api = {
     request<ElementDetail>(`/api/diffs/${id}/items/${encodeURIComponent(globalId)}`),
   getChanges: (id: string) => request<ChangeMapEntry[]>(`/api/diffs/${id}/changes`),
   exportUrl: (id: string, format: 'csv' | 'json') => `${apiBase}/api/diffs/${id}/export?format=${format}`,
+  ask: (id: string, question: string, history: AskTurn[]) =>
+    request<AskResponse>(`/api/diffs/${id}/ask`, postJson({ question, history })),
 
   /** Multipart upload with progress (fetch cannot report upload progress, XMLHttpRequest can). */
   uploadVersion(projectId: string, file: File, label: string, onProgress?: (percent: number) => void): Promise<Version> {

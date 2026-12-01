@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { api } from '../api/client'
-import { useDiff, useDiffItem, useDiffItems, useProject, useVersions } from '../api/hooks'
+import { useDiff, useDiffItem, useDiffItems, useInfo, useProject, useVersions } from '../api/hooks'
 import { useProjectProgress } from '../api/progress'
 import { changeTypes, NO_STOREY, type ChangeType, type ItemFilter } from '../api/types'
+import { AskPanel } from '../components/AskPanel'
 import { ErrorBox, StatusBadge } from '../components/Badges'
 import { ClassBreakdown } from '../components/ClassBreakdown'
 import { DiffTable } from '../components/DiffTable'
@@ -57,6 +58,14 @@ export function DiffPage() {
   const ready = run?.status === 'Ready'
   const items = useDiffItems(id, filter, ready)
   const detail = useDiffItem(id, selected)
+  const info = useInfo()
+  const viewerRef = useRef<HTMLDivElement>(null)
+
+  /** From an answer link: select the element (table row, panel, 3D zoom) and bring the viewer into view. */
+  const showElement = (globalId: string) => {
+    update({ el: globalId }, false)
+    viewerRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }
 
   // Debounced search box.
   const [search, setSearch] = useState(filter.q ?? '')
@@ -111,7 +120,9 @@ export function DiffPage() {
             </details>
           )}
 
-          <div className={`workspace${selected ? ' with-panel' : ''}`}>
+          {info.data?.ai && <AskPanel key={id} diffId={id} asksPerHour={info.data.asksPerHour} onSelect={showElement} />}
+
+          <div ref={viewerRef} className={`workspace${selected ? ' with-panel' : ''}`}>
             <div className="main-col">
               <Suspense fallback={<div className="viewer viewer-placeholder muted">Loading 3D viewer…</div>}>
                 <ModelViewer

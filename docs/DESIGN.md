@@ -140,12 +140,14 @@ Rules for all tools:
 - **Answer check:** GlobalIds in the answer that never appeared in a tool result are dropped from `elements`. They are not linked, so an invented id can't point at a real element.
 - **Rendering:** the UI shows answers as plain text with GlobalId links (no HTML or markdown rendering), so injected markup does nothing.
 
-### UI
-- An **"Ask the diff"** panel on the diff page, with:
-  - 3–4 suggested questions;
-  - the answer, with element links that select the element in the table and the 3D view;
-  - an expandable **"How I found this"** list of tool calls.
-- **Notice:** *"Questions and the diff data are sent to an AI provider (Groq). Don't type anything sensitive."*
+### UI (built: `web/src/components/AskPanel.tsx`, helpers in `web/src/lib/answer.ts`)
+- An **"Ask the diff"** box above the 3D viewer, shown only when `/api/info` reports `ai: true`, with:
+  - 4 suggested questions that work on any diff;
+  - the answer as plain text (`white-space: pre-wrap`); only ids in `elements` become links, which select the element in the table, the details panel and the 3D view, and scroll to the viewer;
+  - an expandable **"How I found this"** list of tool calls (`find_changes(changedField: FireRating)` → summary), plus model and tokens.
+- **History:** kept in the browser only; the last 4 answered turns are sent with each question. "New conversation" clears it; leaving the page drops it.
+- **Errors:** the server's ProblemDetails text is shown (busy, hourly or daily limit, timeout) and the question goes back into the box for a one-click retry.
+- **Notice:** under the box: answers come from an AI model via Groq that can only look up this diff; questions and diff data go to the provider, so don't type anything sensitive; plus the demo's hourly limit.
 
 ### Evaluation
 - **Eval set:** `evals/ask-the-diff.json`, 18 questions over the two sample diffs:
